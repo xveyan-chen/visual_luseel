@@ -1,0 +1,11 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../../../datasets/voxceleb2_exchange_datasets"
+		}
+	],
+	"settings": {}
+}
