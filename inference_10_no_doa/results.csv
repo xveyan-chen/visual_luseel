@@ -1,0 +1,11 @@
+sample_index,estimated_audio,si_snr_db,mixture_si_snr_db,si_snri_db
+0,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00000/estimate_binaural.wav,18.393360137939453,-5.7634687423706055,24.156829833984375
+1,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00001/estimate_binaural.wav,-19.471454620361328,15.8450927734375,-35.31654739379883
+2,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00002/estimate_binaural.wav,15.294024467468262,2.5276529788970947,12.766371726989746
+3,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00003/estimate_binaural.wav,17.929161071777344,8.257287979125977,9.671873092651367
+4,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00004/estimate_binaural.wav,24.490419387817383,2.099473237991333,22.390945434570312
+5,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00005/estimate_binaural.wav,15.289909362792969,1.531754493713379,13.75815486907959
+6,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00006/estimate_binaural.wav,13.683464050292969,-5.461397171020508,19.144861221313477
+7,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00007/estimate_binaural.wav,19.683795928955078,-6.374266147613525,26.058061599731445
+8,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00008/estimate_binaural.wav,16.5867862701416,-8.42206859588623,25.008853912353516
+9,/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00009/estimate_binaural.wav,11.902576446533203,-10.636137962341309,22.538715362548828

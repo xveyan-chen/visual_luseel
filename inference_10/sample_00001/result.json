@@ -1,0 +1,12 @@
+{
+  "sample_index": 1,
+  "estimated_audio": "/home/cxy/work1/luseel_visual/inference_10/sample_00001/estimate_binaural.wav",
+  "predicted_doa_deg": 20.0,
+  "target_doa_deg": 298.42999267578125,
+  "doa_error_deg": 81.57000732421875,
+  "doa_within_5deg": false,
+  "doa_confidence": 0.14319777488708496,
+  "si_snr_db": -18.408676147460938,
+  "mixture_si_snr_db": 15.8450927734375,
+  "si_snri_db": -34.25376892089844
+}

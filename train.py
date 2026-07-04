@@ -82,7 +82,7 @@ def train_one_epoch(
 
         est_wav = outputs["est_wav"]           # [B, 2, T]
         target_wav = batch["binaural"]         # [B, 2, T]
-        doa_pred = outputs["doa_pred"]         # [B, 360]
+        doa_pred = outputs.get("doa_pred")
         doa_gt = batch["doa_gt"]               # [B]
 
         # Compute combined loss and component losses
@@ -176,17 +176,25 @@ def validate(
         total_si_snri += criterion.last_si_snr.item() - mix_si_snr.item()
 
         # DoA accuracy: predicted bin with highest score vs ground truth
-        pred_bin = outputs["doa_pred"].argmax(dim=-1)
-        gt_bin = batch["doa_gt"]
-        angular_error = torch.remainder(pred_bin.float() - gt_bin + 180.0, 360.0) - 180.0
-        angular_error = angular_error.abs()
-        correct_doa += (angular_error <= 5.0).sum().item()
-        total_doa_abs_error += angular_error.sum().item()
-        total_doa_samples += gt_bin.numel()
+        if outputs.get("doa_pred") is not None:
+            pred_bin = outputs["doa_pred"].argmax(dim=-1)
+            gt_bin = batch["doa_gt"]
+            angular_error = torch.remainder(
+                pred_bin.float() - gt_bin + 180.0, 360.0
+            ) - 180.0
+            angular_error = angular_error.abs()
+            correct_doa += (angular_error <= 5.0).sum().item()
+            total_doa_abs_error += angular_error.sum().item()
+            total_doa_samples += gt_bin.numel()
 
     n = len(dataloader)
-    doa_acc = correct_doa / max(total_doa_samples, 1)
-    doa_mae = total_doa_abs_error / max(total_doa_samples, 1)
+    doa_acc = (
+        correct_doa / total_doa_samples if total_doa_samples else float("nan")
+    )
+    doa_mae = (
+        total_doa_abs_error / total_doa_samples
+        if total_doa_samples else float("nan")
+    )
     return {
         "total_loss": total_loss / n,
         "si_snr": total_si_snr / n,
@@ -220,6 +228,38 @@ def main():
         action="store_true",
         help="Fine-tune VisualVoice backbones instead of freezing pretrained features",
     )
+    parser.add_argument(
+        "--disable-doa",
+        action="store_true",
+        help="Train extraction only: do not construct or run the DoA branch",
+    )
+    parser.add_argument(
+        "--extraction-only",
+        action="store_true",
+        help=(
+            "Train with separation losses only while retaining the complete "
+            "DoA branch, for parameter-matched ablations"
+        ),
+    )
+    parser.add_argument(
+        "--localization-only",
+        action="store_true",
+        help=(
+            "Train the full model with DoA loss only. The decoder is kept in the "
+            "forward pass, but SI-SNR/STFT losses are disabled."
+        ),
+    )
+    parser.add_argument(
+        "--doa-features",
+        choices=("f_gcc", "f_only", "gcc_only"),
+        default="f_gcc",
+        help="Feature ablation used by the DoA head (architecture is unchanged)",
+    )
+    parser.add_argument(
+        "--doa-stopgrad",
+        action="store_true",
+        help="Detach HTDemucs F features before the DoA branch",
+    )
     parser.add_argument("--center-crop-audio", action="store_true", help="Center-crop training audio instead of random aligned crops")
     parser.add_argument("--num-workers", type=int, default=None, help="DataLoader worker processes (default from config)")
     parser.add_argument("--seed", type=int, default=42)
@@ -240,6 +280,30 @@ def main():
         cfg.train.num_epochs = args.epochs
     if args.lr is not None:
         cfg.train.learning_rate = args.lr
+    if args.disable_doa:
+        cfg.doa.enabled = False
+        cfg.train.lambda_doa = 0.0
+    if args.extraction_only:
+        if args.disable_doa or args.localization_only:
+            raise ValueError(
+                "--extraction-only cannot be combined with --disable-doa or "
+                "--localization-only"
+            )
+        cfg.doa.enabled = True
+        cfg.train.lambda_doa = 0.0
+    cfg.doa.feature_mode = args.doa_features
+    cfg.doa.stopgrad_f = args.doa_stopgrad
+    if args.disable_doa and (args.doa_features != "f_gcc" or args.doa_stopgrad):
+        raise ValueError("DoA feature ablations cannot be combined with --disable-doa")
+    if args.localization_only:
+        if args.disable_doa or args.extraction_only:
+            raise ValueError(
+                "--localization-only cannot be combined with --disable-doa or "
+                "--extraction-only"
+            )
+        cfg.doa.enabled = True
+        cfg.train.lambda_si_snr = 0.0
+        cfg.train.lambda_freq = 0.0
 
     device = torch.device(args.device)
     if device.type == "cuda":
@@ -248,6 +312,18 @@ def main():
         except Exception:
             device = torch.device("cpu")
     print(f"[main] Using device: {device}")
+    print(f"[main] DoA training: {'enabled' if cfg.doa.enabled else 'disabled'}")
+    print(
+        f"[main] DoA features: {cfg.doa.feature_mode}; "
+        f"stopgrad_f={cfg.doa.stopgrad_f}"
+    )
+    print(f"[main] Random seed: {args.seed}")
+    print(
+        "[main] Loss weights: "
+        f"lambda_si_snr={cfg.train.lambda_si_snr}, "
+        f"lambda_freq={cfg.train.lambda_freq}, "
+        f"lambda_doa={cfg.train.lambda_doa}"
+    )
 
     # Data
     train_loader = build_dataloader(
@@ -257,6 +333,7 @@ def main():
         shuffle=True,
         center_crop_audio=args.center_crop_audio,
         num_workers=args.num_workers,
+        seed=args.seed,
     )
     val_metadata = args.val_metadata or args.metadata
     val_loader = build_dataloader(
@@ -266,6 +343,7 @@ def main():
         shuffle=False,
         center_crop_audio=True,
         num_workers=args.num_workers,
+        seed=0,
     )
 
     print("[main] Dataset:")

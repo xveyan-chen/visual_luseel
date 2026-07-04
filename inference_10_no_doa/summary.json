@@ -1,0 +1,7 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel/checkpoints_htdemucs_no_doa/best_model.pt",
+  "num_samples": 10,
+  "mean_si_snr_db": 13.378204250335694,
+  "mean_mixture_si_snr_db": -0.6396077156066895,
+  "mean_si_snri_db": 14.017811965942382
+}

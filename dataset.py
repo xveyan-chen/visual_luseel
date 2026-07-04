@@ -33,6 +33,14 @@ from PIL import Image
 from configs.config import Config, TrainConfig
 
 
+def _seed_worker(worker_id: int) -> None:
+    """Seed Python/NumPy from the deterministic PyTorch worker seed."""
+    del worker_id
+    worker_seed = torch.initial_seed() % (2 ** 32)
+    random.seed(worker_seed)
+    np.random.seed(worker_seed)
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -503,6 +511,7 @@ def build_dataloader(
     num_workers: Optional[int] = None,
     shuffle: bool = True,
     center_crop_audio: bool = False,
+    seed: int = 0,
 ) -> DataLoader:
     """Convenience constructor returning a DataLoader for the given split."""
     cfg = config or Config()
@@ -513,6 +522,8 @@ def build_dataloader(
         config=cfg,
         center_crop_audio=center_crop_audio,
     )
+    generator = torch.Generator()
+    generator.manual_seed(seed)
     return DataLoader(
         ds,
         batch_size=batch_size or train_cfg.batch_size,
@@ -520,4 +531,6 @@ def build_dataloader(
         num_workers=num_workers if num_workers is not None else train_cfg.num_workers,
         pin_memory=True,
         drop_last=(split == "train"),
+        worker_init_fn=_seed_worker,
+        generator=generator,
     )

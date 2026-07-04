@@ -427,6 +427,7 @@ class LUSEELBinaural(nn.Module):
         super().__init__()
         self.config = config
         self.backend = config.encoder.backend
+        self.doa_enabled = getattr(config.doa, "enabled", True)
 
         # ── Sub-modules ──
         self.visual_encoder = VisualEncoder(
@@ -453,9 +454,10 @@ class LUSEELBinaural(nn.Module):
                 transformer_heads=ht.transformer_heads,
                 transformer_dropout=ht.transformer_dropout,
             )
-            self.doa_module = DoAModule(
-                config.doa, feature_dim=ht.transformer_dim
-            )
+            if self.doa_enabled:
+                self.doa_module = DoAModule(
+                    config.doa, feature_dim=ht.transformer_dim
+                )
             self.n_fft = ht.nfft
             self.hop_length = ht.nfft // 4
             self.win_length = ht.nfft
@@ -482,9 +484,10 @@ class LUSEELBinaural(nn.Module):
             freq_bins=config.audio.n_fft // 2 + 1,
         )
 
-        self.doa_module = DoAModule(
-            config.doa, feature_dim=config.encoder.audio_dim
-        )
+        if self.doa_enabled:
+            self.doa_module = DoAModule(
+                config.doa, feature_dim=config.encoder.audio_dim
+            )
 
         # Store STFT parameters for reconstruction
         self.n_fft = config.audio.n_fft
@@ -524,7 +527,10 @@ class LUSEELBinaural(nn.Module):
 
         if self.backend == "htdemucs":
             est_wav, intermediates = self.htdemucs(mixture, visual)
-            doa_pred = self.doa_module(intermediates, mixture)
+            doa_pred = (
+                self.doa_module(intermediates, mixture)
+                if self.doa_enabled else None
+            )
             specs = []
             window = torch.hann_window(
                 self.win_length, device=est_wav.device, dtype=est_wav.dtype
@@ -611,7 +617,10 @@ class LUSEELBinaural(nn.Module):
         # ── Step 7: DoA estimation ──
         # Pass raw block outputs (f1, f2, f3) to DoA module
         doa_inputs = intermediates  # list of 3 × [B, 512, T']
-        doa_pred = self.doa_module(doa_inputs, mixture)  # [B, 360]
+        doa_pred = (
+            self.doa_module(doa_inputs, mixture)
+            if self.doa_enabled else None
+        )
 
         return {
             'est_spec': est_spec,

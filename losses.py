@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from typing import Optional
 
 
 def si_snr(
@@ -114,7 +115,7 @@ class LUSeeLLoss(nn.Module):
         self,
         estimate: torch.Tensor,
         target: torch.Tensor,
-        doa_pred: torch.Tensor,
+        doa_pred: Optional[torch.Tensor],
         doa_gt_deg: torch.Tensor,
     ) -> torch.Tensor:
         """Compute total loss.
@@ -128,21 +129,39 @@ class LUSeeLLoss(nn.Module):
             scalar total loss suitable for backward()
         """
         # ── Audio losses (per-channel) ──
-        si_snr_L = si_snr_loss(estimate[:, 0], target[:, 0])
-        si_snr_R = si_snr_loss(estimate[:, 1], target[:, 1])
-        si_snr = (si_snr_L + si_snr_R) / 2
+        if self.lambda_si_snr != 0.0:
+            si_snr_L = si_snr_loss(estimate[:, 0], target[:, 0])
+            si_snr_R = si_snr_loss(estimate[:, 1], target[:, 1])
+            si_snr = (si_snr_L + si_snr_R) / 2
+        else:
+            # Keep SI-SNR visible in logs/validation, but do not backpropagate it.
+            with torch.no_grad():
+                si_snr_L = si_snr_loss(estimate[:, 0], target[:, 0])
+                si_snr_R = si_snr_loss(estimate[:, 1], target[:, 1])
+                si_snr_metric = (si_snr_L + si_snr_R) / 2
+            si_snr = estimate.sum() * 0.0 + si_snr_metric.detach()
 
-        freq_L = self.freq_loss(estimate[:, 0], target[:, 0])
-        freq_R = self.freq_loss(estimate[:, 1], target[:, 1])
-        freq_loss = (freq_L + freq_R) / 2
+        if self.lambda_freq != 0.0:
+            freq_L = self.freq_loss(estimate[:, 0], target[:, 0])
+            freq_R = self.freq_loss(estimate[:, 1], target[:, 1])
+            freq_loss = (freq_L + freq_R) / 2
+        else:
+            freq_loss = estimate.new_zeros(())
 
         # ── DoA loss (Gaussian-smoothed BCE) ──
-        bins = torch.arange(self.doa_num_bins, device=doa_pred.device, dtype=torch.float32)
-        doa_gt_expanded = doa_gt_deg.unsqueeze(1)
-        diff = bins.unsqueeze(0) - doa_gt_expanded
-        diff = torch.remainder(diff + 180.0, 360.0) - 180.0
-        target_dist = torch.exp(-0.5 * (diff / self.doa_sigma) ** 2)
-        doa_loss = F.mse_loss(doa_pred, target_dist)
+        if doa_pred is None:
+            if self.lambda_doa != 0.0:
+                raise ValueError("DoA prediction is disabled but lambda_doa is non-zero")
+            doa_loss = estimate.new_zeros(())
+        else:
+            bins = torch.arange(
+                self.doa_num_bins, device=doa_pred.device, dtype=torch.float32
+            )
+            doa_gt_expanded = doa_gt_deg.unsqueeze(1)
+            diff = bins.unsqueeze(0) - doa_gt_expanded
+            diff = torch.remainder(diff + 180.0, 360.0) - 180.0
+            target_dist = torch.exp(-0.5 * (diff / self.doa_sigma) ** 2)
+            doa_loss = F.mse_loss(doa_pred, target_dist)
 
         total = (
             self.lambda_si_snr * si_snr

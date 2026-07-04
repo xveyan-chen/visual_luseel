@@ -156,6 +156,10 @@ class DoAModule(nn.Module):
     def __init__(self, config: DoAConfig, feature_dim: int = 512):
         super().__init__()
         self.config = config
+        self.feature_mode = getattr(config, "feature_mode", "f_gcc")
+        self.stopgrad_f = getattr(config, "stopgrad_f", False)
+        if self.feature_mode not in {"f_gcc", "f_only", "gcc_only"}:
+            raise ValueError(f"Unknown DoA feature mode: {self.feature_mode}")
 
         self.feature_dim = feature_dim
         self.f_doa_projections = nn.ModuleList([
@@ -205,6 +209,11 @@ class DoAModule(nn.Module):
         """
         assert len(block_outputs) == 5, f"Expected 5 block outputs, got {len(block_outputs)}"
 
+        # stopgrad is applied at the interface between the extraction backbone
+        # and DoA branch. The F projection/encoder and decoder still train.
+        if self.stopgrad_f:
+            block_outputs = [feature.detach() for feature in block_outputs]
+
         # ── Step 1-3: Concatenate 3 block outputs + single projection ──
         projected = []
         for projection, feature in zip(self.f_doa_projections, block_outputs):
@@ -230,6 +239,12 @@ class DoAModule(nn.Module):
 
         # ── Step 7: Flatten and concatenate with GCC-PHAT (averaged over time) ──
         f_doa_flat = f_doa_compressed.flatten(1)
+        # Zero ablations preserve the full 888-dimensional decoder input and
+        # every module/parameter, making model capacity identical across runs.
+        if self.feature_mode == "f_only":
+            gcc_feat = torch.zeros_like(gcc_feat)
+        elif self.feature_mode == "gcc_only":
+            f_doa_flat = torch.zeros_like(f_doa_flat)
         doa_feat = torch.cat([f_doa_flat, gcc_feat], dim=1)  # [B, 888]
 
         # ── Step 8: DoA decoder ──

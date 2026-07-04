@@ -1,0 +1,27 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel_visual/ablation_3seed/joint/seed_42/checkpoints/best_model.pt",
+  "num_samples": 1000,
+  "trim_percent_each_tail": 5.0,
+  "si_snr_db": {
+    "mean": 7.802310229230672,
+    "median": 12.989766597747803,
+    "std": 15.776541768953566,
+    "trimmed_mean": 9.342230778721472
+  },
+  "mixture_si_snr_db": {
+    "mean": 4.105525837829337,
+    "median": 1.6910207867622375,
+    "std": 14.51636180053512,
+    "trimmed_mean": 1.8522551154324578
+  },
+  "si_snri_db": {
+    "mean": 3.6967843896746637,
+    "median": 10.490010738372803,
+    "std": 18.616114553207012,
+    "trimmed_mean": 5.424448806113667
+  },
+  "doa_accuracy_5deg": 0.242,
+  "mean_doa_error_deg": 58.23719993591308,
+  "median_doa_error_deg": 36.899993896484375,
+  "trimmed_mean_doa_error_deg": 55.2391221110026
+}

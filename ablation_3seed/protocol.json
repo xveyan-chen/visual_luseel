@@ -1,0 +1,44 @@
+{
+  "experiments": {
+    "joint": [],
+    "extraction_only": [
+      "--disable-doa"
+    ],
+    "localization_only": [
+      "--localization-only"
+    ],
+    "joint_f_only": [
+      "--doa-features",
+      "f_only"
+    ],
+    "joint_gcc_only": [
+      "--doa-features",
+      "gcc_only"
+    ],
+    "joint_stopgrad": [
+      "--doa-stopgrad"
+    ]
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "source_train_metadata": "/datasets/voxceleb2_exchange_datasets/spatial_mixtures_train/metadata.json",
+  "train_metadata": "/home/cxy/work1/luseel_visual/ablation_3seed/splits/train.json",
+  "validation_metadata": "/home/cxy/work1/luseel_visual/ablation_3seed/splits/val.json",
+  "train_samples": 2700,
+  "validation_samples": 300,
+  "validation_split": "fixed deterministic 2700/300 sample split",
+  "test_metadata": "/datasets/voxceleb2_exchange_datasets/spatial_mixtures_test/metadata.json",
+  "epochs": 50,
+  "batch_size": 4,
+  "learning_rate": 0.0001,
+  "num_workers": 0,
+  "center_crop_audio": true,
+  "early_stop_patience": 10,
+  "lr_patience": 6,
+  "trim_percent_each_tail": 5.0,
+  "bootstrap_seed": 20260703,
+  "bootstrap_repetitions": 10000
+}

@@ -66,6 +66,12 @@ class HTDemucsConfig:
 
 @dataclass
 class DoAConfig:
+    enabled: bool = True
+    # Keep the complete DoA architecture for every ablation. Disabled feature
+    # groups are replaced by zeros immediately before the shared decoder so
+    # parameter count and decoder capacity remain identical.
+    feature_mode: str = "f_gcc"  # one of: f_gcc, f_only, gcc_only
+    stopgrad_f: bool = False
     num_bins: int = 360
     gcc_phat_freq_bins: int = 257  # n_fft//2 + 1
 

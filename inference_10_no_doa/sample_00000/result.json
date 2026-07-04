@@ -1,0 +1,7 @@
+{
+  "sample_index": 0,
+  "estimated_audio": "/home/cxy/work1/luseel_visual/inference_10_no_doa/sample_00000/estimate_binaural.wav",
+  "si_snr_db": 18.393360137939453,
+  "mixture_si_snr_db": -5.7634687423706055,
+  "si_snri_db": 24.156829833984375
+}

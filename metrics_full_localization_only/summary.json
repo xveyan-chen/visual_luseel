@@ -1,0 +1,27 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel/checkpoints_htdemucs_localization_only/best_model.pt",
+  "num_samples": 1000,
+  "trim_percent_each_tail": 5.0,
+  "si_snr_db": {
+    "mean": -29.289767177581787,
+    "median": -28.581196784973145,
+    "std": 5.990925710561393,
+    "trimmed_mean": -29.075945262908935
+  },
+  "mixture_si_snr_db": {
+    "mean": 4.105525837829337,
+    "median": 1.6910207867622375,
+    "std": 14.51636180053512,
+    "trimmed_mean": 1.8522551154324578
+  },
+  "si_snri_db": {
+    "mean": -33.3952930316925,
+    "median": -30.064244270324707,
+    "std": 13.815360632540171,
+    "trimmed_mean": -31.235840066274008
+  },
+  "doa_accuracy_5deg": 0.254,
+  "mean_doa_error_deg": 64.33322006988526,
+  "median_doa_error_deg": 49.339996337890625,
+  "trimmed_mean_doa_error_deg": 61.88536674499512
+}

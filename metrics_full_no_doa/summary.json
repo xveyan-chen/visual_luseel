@@ -1,0 +1,23 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel/checkpoints_htdemucs_no_doa/best_model.pt",
+  "num_samples": 1000,
+  "trim_percent_each_tail": 5.0,
+  "si_snr_db": {
+    "mean": 12.8365646997476,
+    "median": 16.245847702026367,
+    "std": 12.860297959241034,
+    "trimmed_mean": 13.929601382788064
+  },
+  "mixture_si_snr_db": {
+    "mean": 4.105525837829337,
+    "median": 1.6910207867622375,
+    "std": 14.51636180053512,
+    "trimmed_mean": 1.8522551154324578
+  },
+  "si_snri_db": {
+    "mean": 8.731038853141479,
+    "median": 13.356951713562012,
+    "std": 14.774065274147295,
+    "trimmed_mean": 10.11332777285224
+  }
+}
