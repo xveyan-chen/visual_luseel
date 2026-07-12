@@ -191,6 +191,7 @@ def save_summary(
     checkpoint: str,
     trim_percent: float,
     save_records: bool = True,
+    doa_feedback_mode: str = "none",
 ) -> Dict:
     if save_records:
         csv_path = out_dir / "results.csv"
@@ -203,6 +204,7 @@ def save_summary(
         "checkpoint": str(Path(checkpoint).resolve()),
         "num_samples": len(records),
         "trim_percent_each_tail": trim_percent,
+        "doa_feedback_mode": doa_feedback_mode,
         "si_snr_db": _distribution_summary(records, "si_snr_db", trim_percent),
         "mixture_si_snr_db": _distribution_summary(
             records, "mixture_si_snr_db", trim_percent
@@ -255,6 +257,15 @@ def main():
                         help="Also save mixture and clean target wav files")
     parser.add_argument("--save-doa-distribution", action="store_true")
     parser.add_argument(
+        "--doa-feedback-override",
+        choices=("none", "gt", "wrong", "predicted"),
+        default=None,
+        help=(
+            "Override only the posterior source at evaluation time while keeping "
+            "the checkpoint weights fixed (e.g. evaluate a GT model with wrong DoA)"
+        ),
+    )
+    parser.add_argument(
         "--metrics-only",
         action="store_true",
         help="Only write summary.json; no audio, sample directories, CSV, or per-sample logs",
@@ -281,9 +292,16 @@ def main():
         device = torch.device("cpu")
 
     model, config, checkpoint = load_model(args.checkpoint, device)
+    if args.doa_feedback_override is not None:
+        if not hasattr(model, "doa_feedback_adapter") and args.doa_feedback_override != "none":
+            raise ValueError(
+                "Checkpoint has no DoA feedback adapter; a feedback mode cannot be enabled"
+            )
+        model.doa_feedback_mode = args.doa_feedback_override
     print(
         f"[inference] checkpoint={args.checkpoint} "
-        f"epoch={checkpoint.get('epoch', 'unknown')} device={device}"
+        f"epoch={checkpoint.get('epoch', 'unknown')} device={device} "
+        f"doa_feedback={model.doa_feedback_mode}"
     )
 
     base_dataset = LUSEELDataset(
@@ -349,6 +367,7 @@ def main():
         args.checkpoint,
         trim_percent=args.trim_percent,
         save_records=(not args.metrics_only or args.save_records),
+        doa_feedback_mode=model.doa_feedback_mode,
     )
     print(f"[inference] summary={json.dumps(summary, ensure_ascii=False)}")
 

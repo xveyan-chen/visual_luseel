@@ -73,6 +73,13 @@ class DoAConfig:
     feature_mode: str = "f_gcc"  # one of: f_gcc, f_only, gcc_only
     stopgrad_f: bool = False
     num_bins: int = 360
+    # Optional forward spatial feedback into the HTDemucs decoder input.
+    # ``gt`` and ``wrong`` are controlled oracle experiments; ``predicted``
+    # keeps the whole path differentiable for end-to-end training.
+    feedback_mode: str = "none"  # one of: none, gt, wrong, predicted
+    feedback_hidden: int = 256
+    feedback_sigma: float = 5.0
+    feedback_detach_predicted: bool = False
     gcc_phat_freq_bins: int = 257  # n_fft//2 + 1
 
     # Single projection layer (NOT per-block 1DConv)

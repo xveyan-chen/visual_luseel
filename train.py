@@ -343,6 +343,15 @@ def main():
     parser.add_argument("--log-every", type=int, default=50)
     parser.add_argument("--grad-accum", type=int, default=1)
     parser.add_argument("--resume", type=str, default=None, help="Path to checkpoint to resume from")
+    parser.add_argument(
+        "--init-checkpoint",
+        type=str,
+        default=None,
+        help=(
+            "Initialize model weights from a model checkpoint without restoring "
+            "optimizer/epoch state (useful when adding a new feedback adapter)"
+        ),
+    )
     parser.add_argument("--pretrained-lipreading", type=str, default="", help="Path to pretrained lipreading weights")
     parser.add_argument("--pretrained-facial", type=str, default="", help="Path to pretrained facial/identity weights")
     parser.add_argument(
@@ -381,6 +390,17 @@ def main():
         "--doa-stopgrad",
         action="store_true",
         help="Detach HTDemucs F features before the DoA branch",
+    )
+    parser.add_argument(
+        "--doa-feedback",
+        choices=("none", "gt", "wrong", "predicted"),
+        default="none",
+        help="DoA posterior source used to condition the HTDemucs decoder input",
+    )
+    parser.add_argument(
+        "--feedback-detach-predicted",
+        action="store_true",
+        help="Detach predicted DoA posterior before the feedback adapter",
     )
     parser.add_argument("--center-crop-audio", action="store_true", help="Center-crop training audio instead of random aligned crops")
     parser.add_argument("--num-workers", type=int, default=None, help="DataLoader worker processes (default from config)")
@@ -421,8 +441,18 @@ def main():
         cfg.train.lambda_doa = 0.0
     cfg.doa.feature_mode = args.doa_features
     cfg.doa.stopgrad_f = args.doa_stopgrad
+    cfg.doa.feedback_mode = args.doa_feedback
+    cfg.doa.feedback_detach_predicted = args.feedback_detach_predicted
     if args.disable_doa and (args.doa_features != "f_gcc" or args.doa_stopgrad):
         raise ValueError("DoA feature ablations cannot be combined with --disable-doa")
+    if args.disable_doa and args.doa_feedback != "none":
+        raise ValueError("DoA feedback cannot be combined with --disable-doa")
+    if args.feedback_detach_predicted and args.doa_feedback != "predicted":
+        raise ValueError(
+            "--feedback-detach-predicted requires --doa-feedback predicted"
+        )
+    if args.resume and args.init_checkpoint:
+        raise ValueError("Use either --resume or --init-checkpoint, not both")
     if args.localization_only:
         if args.disable_doa or args.extraction_only:
             raise ValueError(
@@ -447,6 +477,10 @@ def main():
     print(
         f"[main] DoA features: {cfg.doa.feature_mode}; "
         f"stopgrad_f={cfg.doa.stopgrad_f}"
+    )
+    print(
+        f"[main] DoA feedback: mode={cfg.doa.feedback_mode}; "
+        f"detach_predicted={cfg.doa.feedback_detach_predicted}"
     )
     print(f"[main] Random seed: {args.seed}")
     print(
@@ -492,6 +526,28 @@ def main():
     print(f"       total params : {n_params:,}")
     print(f"       trainable    : {n_trainable:,}")
     print(f"       config       : {cfg}")
+
+    if args.init_checkpoint:
+        if not os.path.isfile(args.init_checkpoint):
+            raise FileNotFoundError(args.init_checkpoint)
+        init_state = torch.load(args.init_checkpoint, map_location="cpu")
+        state_dict = init_state.get("model", init_state)
+        incompatible = model.load_state_dict(state_dict, strict=False)
+        allowed_missing_prefixes = ("doa_feedback_adapter.",)
+        unexpected_missing = [
+            key for key in incompatible.missing_keys
+            if not key.startswith(allowed_missing_prefixes)
+        ]
+        if unexpected_missing or incompatible.unexpected_keys:
+            raise RuntimeError(
+                "Initialization checkpoint is incompatible: "
+                f"missing={unexpected_missing}, "
+                f"unexpected={incompatible.unexpected_keys}"
+            )
+        print(
+            f"[main] Initialized model from {args.init_checkpoint}; "
+            f"new keys={incompatible.missing_keys}"
+        )
 
     # Load pretrained visual encoder weights if provided
     loaded_lip = False

@@ -31,6 +31,43 @@ from .doa_module import DoAModule
 from .visual_htdemucs import VisualHTDemucs
 
 
+class DoAFeedbackAdapter(nn.Module):
+    """FiLM-modulate decoder inputs with a full circular DoA posterior.
+
+    The final projection is initialized to zero, so adding this adapter starts
+    exactly from the no-feedback network instead of perturbing a pretrained
+    extractor before the adapter has learned how to use spatial information.
+    """
+
+    def __init__(self, num_bins: int, feature_dim: int, hidden_dim: int = 256):
+        super().__init__()
+        self.feature_dim = feature_dim
+        self.net = nn.Sequential(
+            nn.Linear(num_bins, hidden_dim),
+            nn.GELU(),
+            nn.Linear(hidden_dim, feature_dim * 4),
+        )
+        nn.init.zeros_(self.net[-1].weight)
+        nn.init.zeros_(self.net[-1].bias)
+
+    def forward(
+        self,
+        frequency_sequence: torch.Tensor,
+        time_sequence: torch.Tensor,
+        posterior: torch.Tensor,
+    ) -> tuple:
+        gamma_f, beta_f, gamma_t, beta_t = self.net(posterior).chunk(4, dim=-1)
+        frequency_sequence = (
+            frequency_sequence * (1.0 + gamma_f.unsqueeze(1))
+            + beta_f.unsqueeze(1)
+        )
+        time_sequence = (
+            time_sequence * (1.0 + gamma_t.unsqueeze(1))
+            + beta_t.unsqueeze(1)
+        )
+        return frequency_sequence, time_sequence
+
+
 # ---------------------------------------------------------------------------
 # Self-Attention block (operates on [B, C, L] treated as sequence of length L)
 # ---------------------------------------------------------------------------
@@ -428,6 +465,11 @@ class LUSEELBinaural(nn.Module):
         self.config = config
         self.backend = config.encoder.backend
         self.doa_enabled = getattr(config.doa, "enabled", True)
+        self.doa_feedback_mode = getattr(config.doa, "feedback_mode", "none")
+        if self.doa_feedback_mode not in {"none", "gt", "wrong", "predicted"}:
+            raise ValueError(f"Unknown DoA feedback mode: {self.doa_feedback_mode}")
+        if self.doa_feedback_mode != "none" and not self.doa_enabled:
+            raise ValueError("DoA feedback requires the DoA branch to be enabled")
 
         # ── Sub-modules ──
         self.visual_encoder = VisualEncoder(
@@ -457,6 +499,12 @@ class LUSEELBinaural(nn.Module):
             if self.doa_enabled:
                 self.doa_module = DoAModule(
                     config.doa, feature_dim=ht.transformer_dim
+                )
+            if self.doa_feedback_mode != "none":
+                self.doa_feedback_adapter = DoAFeedbackAdapter(
+                    num_bins=config.doa.num_bins,
+                    feature_dim=ht.transformer_dim,
+                    hidden_dim=config.doa.feedback_hidden,
                 )
             self.n_fft = ht.nfft
             self.hop_length = ht.nfft // 4
@@ -526,11 +574,35 @@ class LUSEELBinaural(nn.Module):
         visual = self.visual_encoder(mouth_roi, id_frame)  # [B, 640, T_v]
 
         if self.backend == "htdemucs":
-            est_wav, intermediates = self.htdemucs(mixture, visual)
-            doa_pred = (
-                self.doa_module(intermediates, mixture)
-                if self.doa_enabled else None
+            doa_holder = {}
+            feedback_callback = None
+            if self.doa_feedback_mode != "none":
+                if "doa_gt" not in batch and self.doa_feedback_mode in {"gt", "wrong"}:
+                    raise KeyError(
+                        f"DoA feedback mode '{self.doa_feedback_mode}' requires batch['doa_gt']"
+                    )
+
+                def feedback_callback(intermediate_features, f_sequence, t_sequence):
+                    doa_logits = self.doa_module(intermediate_features, mixture)
+                    doa_holder["logits"] = doa_logits
+                    posterior = self._feedback_posterior(doa_logits, batch.get("doa_gt"))
+                    doa_holder["posterior"] = posterior
+                    return self.doa_feedback_adapter(
+                        f_sequence, t_sequence, posterior
+                    )
+
+            est_wav, intermediates = self.htdemucs(
+                mixture, visual, feedback_callback=feedback_callback
             )
+            if self.doa_feedback_mode != "none":
+                doa_pred = doa_holder["logits"]
+                doa_feedback = doa_holder["posterior"]
+            else:
+                doa_pred = (
+                    self.doa_module(intermediates, mixture)
+                    if self.doa_enabled else None
+                )
+                doa_feedback = None
             specs = []
             window = torch.hann_window(
                 self.win_length, device=est_wav.device, dtype=est_wav.dtype
@@ -549,6 +621,8 @@ class LUSEELBinaural(nn.Module):
                 "est_spec": torch.stack(specs, dim=1),
                 "visual": visual,
                 "doa_pred": doa_pred,
+                "doa_feedback": doa_feedback,
+                "doa_feedback_mode": self.doa_feedback_mode,
                 "f_intermediates": intermediates,
             }
 
@@ -632,3 +706,37 @@ class LUSEELBinaural(nn.Module):
             'freq_wav': freq_wav,
             'time_wav': time_wav,
         }
+
+    def _circular_gaussian(self, angles: torch.Tensor) -> torch.Tensor:
+        bins = torch.arange(
+            self.config.doa.num_bins, device=angles.device, dtype=torch.float32
+        ).unsqueeze(0)
+        angles = angles.float().remainder(float(self.config.doa.num_bins)).unsqueeze(1)
+        distance = torch.remainder(
+            bins - angles + self.config.doa.num_bins / 2,
+            self.config.doa.num_bins,
+        ) - self.config.doa.num_bins / 2
+        posterior = torch.exp(
+            -0.5 * (distance / float(self.config.doa.feedback_sigma)) ** 2
+        )
+        return posterior / posterior.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+
+    def _feedback_posterior(
+        self,
+        doa_logits: torch.Tensor,
+        doa_gt: torch.Tensor,
+    ) -> torch.Tensor:
+        if self.doa_feedback_mode == "predicted":
+            posterior = F.softmax(doa_logits, dim=-1)
+            if getattr(self.config.doa, "feedback_detach_predicted", False):
+                posterior = posterior.detach()
+            return posterior
+        if self.doa_feedback_mode == "gt":
+            return self._circular_gaussian(doa_gt)
+        if self.doa_feedback_mode == "wrong":
+            wrong = torch.roll(doa_gt, shifts=1, dims=0)
+            angular_error = torch.remainder(wrong - doa_gt + 180.0, 360.0) - 180.0
+            too_close = angular_error.abs() <= 5.0
+            wrong = torch.where(too_close, torch.remainder(doa_gt + 180.0, 360.0), wrong)
+            return self._circular_gaussian(wrong)
+        raise RuntimeError(f"No posterior for feedback mode {self.doa_feedback_mode}")

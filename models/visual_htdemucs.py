@@ -8,7 +8,7 @@ self-attention layer, matching the LuSeeL conditioning pattern.
 import os
 import sys
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -63,10 +63,21 @@ class VisualConditionedCrossTransformer(nn.Module):
             nn.init.zeros_(layer.bias)
 
         self._visual: Optional[torch.Tensor] = None
+        self._feedback_callback: Optional[
+            Callable[[List[torch.Tensor], torch.Tensor, torch.Tensor], Tuple[torch.Tensor, torch.Tensor]]
+        ] = None
         self.latest_f_outputs: List[torch.Tensor] = []
 
     def set_visual(self, visual: torch.Tensor) -> None:
         self._visual = visual
+
+    def set_feedback(
+        self,
+        callback: Optional[
+            Callable[[List[torch.Tensor], torch.Tensor, torch.Tensor], Tuple[torch.Tensor, torch.Tensor]]
+        ],
+    ) -> None:
+        self._feedback_callback = callback
 
     @staticmethod
     def _film(sequence: torch.Tensor, visual: torch.Tensor, layer: nn.Linear):
@@ -119,7 +130,10 @@ class VisualConditionedCrossTransformer(nn.Module):
             outputs.append(x.transpose(1, 2).contiguous())
 
         self.latest_f_outputs = outputs
+        if self._feedback_callback is not None:
+            x, xt = self._feedback_callback(outputs, x, xt)
         self._visual = None
+        self._feedback_callback = None
         x = rearrange(x, "b (t f) c -> b c f t", t=time_f)
         xt = rearrange(xt, "b t c -> b c t")
         return x, xt
@@ -171,10 +185,16 @@ class VisualHTDemucs(nn.Module):
         self.model.crosstransformer = conditioned
 
     def forward(
-        self, mixture: torch.Tensor, visual: torch.Tensor
+        self,
+        mixture: torch.Tensor,
+        visual: torch.Tensor,
+        feedback_callback: Optional[
+            Callable[[List[torch.Tensor], torch.Tensor, torch.Tensor], Tuple[torch.Tensor, torch.Tensor]]
+        ] = None,
     ) -> Tuple[torch.Tensor, List[torch.Tensor]]:
         conditioned = self.model.crosstransformer
         conditioned.set_visual(visual)
+        conditioned.set_feedback(feedback_callback)
         estimate = self.model(mixture)[:, 0]
         features = conditioned.latest_f_outputs
         if len(features) != 5:
