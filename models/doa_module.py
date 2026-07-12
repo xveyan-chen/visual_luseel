@@ -105,13 +105,13 @@ class FDoAEncoder(nn.Module):
 
 
 class DoADecoder(nn.Module):
-    """DoA decoder: MLP from compressed features to 360-bin likelihood.
+    """DoA decoder: MLP from compressed features to 360-bin logits.
 
     Paper config:
         - Input: 888
         - 6 linear layers: 888→1024→1024→1024→1024→1024→360
         - BN + ReLU + Dropout(0.1) between layers
-        - Sigmoid activation at output
+        - Raw logits at output; normalization belongs to loss/inference
     """
 
     def __init__(self, input_dim: int = 888, hidden_dim: int = 1024, num_layers: int = 6, num_bins: int = 360):
@@ -131,10 +131,9 @@ class DoADecoder(nn.Module):
         """Args:
             x: [B, input_dim] flattened features
         Returns:
-            [B, num_bins] DoA likelihood (after sigmoid)
+            [B, num_bins] unnormalized DoA logits
         """
-        logits = self.mlp(x)
-        return torch.sigmoid(logits)
+        return self.mlp(x)
 
 
 class DoAModule(nn.Module):
@@ -205,7 +204,7 @@ class DoAModule(nn.Module):
                 (raw SA outputs, NOT per-block 1DConv)
             binaural_mixture: [B, 2, T] raw binaural waveform
         Returns:
-            doa_pred: [B, 360] DoA likelihood (sigmoid output)
+            doa_pred: [B, 360] unnormalized DoA logits
         """
         assert len(block_outputs) == 5, f"Expected 5 block outputs, got {len(block_outputs)}"
 

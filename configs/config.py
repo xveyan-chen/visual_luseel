@@ -104,7 +104,9 @@ class TrainConfig:
     # Loss weights
     lambda_si_snr: float = 1.0
     lambda_freq: float = 1.0
-    lambda_doa: float = 10.0
+    # Circular soft-label KL is O(1), unlike the previous small MSE. A weight
+    # of 0.1 keeps its contribution comparable to the separation objectives.
+    lambda_doa: float = 0.1
 
     # Data
     num_workers: int = 4

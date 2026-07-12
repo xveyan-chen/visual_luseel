@@ -524,13 +524,21 @@ def build_dataloader(
     )
     generator = torch.Generator()
     generator.manual_seed(seed)
+    loader_kwargs = {}
+    resolved_workers = num_workers if num_workers is not None else train_cfg.num_workers
+    if resolved_workers > 0:
+        loader_kwargs.update(
+            persistent_workers=True,
+            prefetch_factor=2,
+        )
     return DataLoader(
         ds,
         batch_size=batch_size or train_cfg.batch_size,
         shuffle=shuffle,
-        num_workers=num_workers if num_workers is not None else train_cfg.num_workers,
-        pin_memory=True,
+        num_workers=resolved_workers,
+        pin_memory=torch.cuda.is_available(),
         drop_last=(split == "train"),
         worker_init_fn=_seed_worker,
         generator=generator,
+        **loader_kwargs,
     )

@@ -6,6 +6,9 @@ Usage:
 """
 
 import argparse
+import csv
+import json
+import math
 import os
 import random
 from datetime import datetime
@@ -47,7 +50,99 @@ def save_checkpoint(
 
 
 def move_batch_to_device(batch: Dict, device: torch.device) -> Dict:
-    return {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
+    return {
+        key: (
+            value.to(device, non_blocking=device.type == "cuda")
+            if isinstance(value, torch.Tensor)
+            else value
+        )
+        for key, value in batch.items()
+    }
+
+
+def _json_value(value):
+    """Represent non-finite metrics as null in standards-compliant JSON."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def _clean_json(value):
+    if isinstance(value, dict):
+        return {key: _clean_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_clean_json(item) for item in value]
+    return _json_value(value)
+
+
+def save_training_history(history, save_dir: str) -> None:
+    """Persist machine-readable epoch metrics after every epoch."""
+    os.makedirs(save_dir, exist_ok=True)
+    clean = [{key: _json_value(value) for key, value in row.items()} for row in history]
+    json_path = os.path.join(save_dir, "history.json")
+    with open(json_path + ".tmp", "w", encoding="utf-8") as handle:
+        json.dump(clean, handle, indent=2, ensure_ascii=False, allow_nan=False)
+    os.replace(json_path + ".tmp", json_path)
+    csv_path = os.path.join(save_dir, "history.csv")
+    with open(csv_path + ".tmp", "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(clean[0]))
+        writer.writeheader()
+        writer.writerows(clean)
+    os.replace(csv_path + ".tmp", csv_path)
+
+
+def save_training_summary(history, save_dir: str, stop_reason: str) -> None:
+    """Summarize convergence and train/validation generalization gaps."""
+    if not history:
+        return
+    def _finite_number(value) -> bool:
+        return isinstance(value, (int, float)) and math.isfinite(value)
+
+    def _safe_sub(a, b):
+        if _finite_number(a) and _finite_number(b):
+            return a - b
+        return None
+
+    best = min(history, key=lambda row: row["val_total_loss"])
+    finite_doa = [
+        row for row in history
+        if _finite_number(row.get("val_doa_acc5")) and _finite_number(row.get("val_doa_mae"))
+    ]
+    best_epochs = {
+        "total_loss": best["epoch"],
+        "separation_si_snri": max(history, key=lambda row: row["val_si_snri"])["epoch"],
+        "doa_loss": min(finite_doa, key=lambda row: row["val_doa"])["epoch"]
+        if finite_doa else None,
+        "doa_acc5": max(finite_doa, key=lambda row: row["val_doa_acc5"])["epoch"]
+        if finite_doa else None,
+        "doa_mae": min(finite_doa, key=lambda row: row["val_doa_mae"])["epoch"]
+        if finite_doa else None,
+    }
+    last = history[-1]
+    summary = {
+        "epochs_completed": len(history),
+        "stop_reason": stop_reason,
+        "best_epoch": best["epoch"],
+        "best_epochs_by_metric": best_epochs,
+        "best": best,
+        "last": last,
+        "generalization_gap_at_best": {
+            "total_loss_val_minus_train": best["val_total_loss"] - best["train_total_loss"],
+            "si_snr_train_minus_val_db": best["train_si_snr"] - best["val_si_snr"],
+            "si_snri_train_minus_val_db": best["train_si_snri"] - best["val_si_snri"],
+            "doa_acc5_train_minus_val": _safe_sub(
+                best.get("train_doa_acc5"), best.get("val_doa_acc5")
+            ),
+            "doa_mae_val_minus_train_deg": _safe_sub(
+                best.get("val_doa_mae"), best.get("train_doa_mae")
+            ),
+        },
+    }
+    clean = _clean_json(summary)
+    path = os.path.join(save_dir, "training_summary.json")
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
+        json.dump(clean, handle, indent=2, ensure_ascii=False, allow_nan=False)
+    os.replace(path + ".tmp", path)
 
 
 # ---------------------------------------------------------------------------
@@ -73,6 +168,9 @@ def train_one_epoch(
     total_freq = 0.0
     total_doa = 0.0
     total_si_snri = 0.0
+    correct_doa = 0
+    total_doa_samples = 0
+    total_doa_abs_error = 0.0
     train_state = train_state if train_state is not None else {"global_step": 0}
     optimizer.zero_grad(set_to_none=True)
 
@@ -93,6 +191,15 @@ def train_one_epoch(
         with torch.no_grad():
             mix_si_snr = si_snr(batch["mixture"], target_wav)
             total_si_snri += criterion.last_si_snr.item() - mix_si_snr.item()
+            if doa_pred is not None:
+                pred_bin = doa_pred.argmax(dim=-1)
+                angular_error = torch.remainder(
+                    pred_bin.float() - doa_gt + 180.0, 360.0
+                ) - 180.0
+                angular_error = angular_error.abs()
+                correct_doa += (angular_error <= 5.0).sum().item()
+                total_doa_abs_error += angular_error.sum().item()
+                total_doa_samples += doa_gt.numel()
 
         loss = loss / grad_accum_steps
         loss.backward()
@@ -138,6 +245,13 @@ def train_one_epoch(
         "si_snri": total_si_snri / n,
         "freq": total_freq / n,
         "doa": total_doa / n,
+        "doa_acc": (
+            correct_doa / total_doa_samples if total_doa_samples else float("nan")
+        ),
+        "doa_mae": (
+            total_doa_abs_error / total_doa_samples
+            if total_doa_samples else float("nan")
+        ),
     }
 
 
@@ -216,6 +330,14 @@ def main():
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument(
+        "--warmup-steps",
+        type=int,
+        default=None,
+        help="Override optimizer-step warmup length",
+    )
+    parser.add_argument("--lr-patience", type=int, default=None)
+    parser.add_argument("--early-stop-patience", type=int, default=None)
     parser.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--save-dir", type=str, default="checkpoints")
     parser.add_argument("--log-every", type=int, default=50)
@@ -280,6 +402,12 @@ def main():
         cfg.train.num_epochs = args.epochs
     if args.lr is not None:
         cfg.train.learning_rate = args.lr
+    if args.warmup_steps is not None:
+        cfg.train.lr_warmup_steps = args.warmup_steps
+    if args.lr_patience is not None:
+        cfg.train.lr_patience = args.lr_patience
+    if args.early_stop_patience is not None:
+        cfg.train.early_stop_patience = args.early_stop_patience
     if args.disable_doa:
         cfg.doa.enabled = False
         cfg.train.lambda_doa = 0.0
@@ -312,6 +440,9 @@ def main():
         except Exception:
             device = torch.device("cpu")
     print(f"[main] Using device: {device}")
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
+        torch.set_float32_matmul_precision("high")
     print(f"[main] DoA training: {'enabled' if cfg.doa.enabled else 'disabled'}")
     print(
         f"[main] DoA features: {cfg.doa.feature_mode}; "
@@ -398,8 +529,17 @@ def main():
 
     start_epoch = 0
     best_val = float("inf")
+    best_val_si_snri = float("-inf")
+    best_val_doa_loss = float("inf")
+    best_val_doa_acc = float("-inf")
+    best_val_doa_mae = float("inf")
     epochs_without_improvement = 0
     train_state = {"global_step": 0}
+    history = []
+    history_path = os.path.join(args.save_dir, "history.json")
+    if os.path.isfile(history_path):
+        with open(history_path, "r", encoding="utf-8") as handle:
+            history = json.load(handle)
     if args.resume and os.path.isfile(args.resume):
         ckpt = torch.load(args.resume, map_location=device)
         model.load_state_dict(ckpt["model"])
@@ -408,6 +548,10 @@ def main():
             plateau_scheduler.load_state_dict(ckpt["scheduler"])
         start_epoch = int(ckpt.get("epoch", 0))
         best_val = float(ckpt.get("best_val", float("inf")))
+        best_val_si_snri = float(ckpt.get("best_val_si_snri", float("-inf")))
+        best_val_doa_loss = float(ckpt.get("best_val_doa_loss", float("inf")))
+        best_val_doa_acc = float(ckpt.get("best_val_doa_acc", float("-inf")))
+        best_val_doa_mae = float(ckpt.get("best_val_doa_mae", float("inf")))
         epochs_without_improvement = int(ckpt.get("epochs_without_improvement", 0))
         train_state["global_step"] = int(ckpt.get("global_step", 0))
         print(f"Resumed from {args.resume} (epoch {start_epoch})")
@@ -416,6 +560,7 @@ def main():
         f"[main] Optimization: effective_batch={cfg.train.batch_size * args.grad_accum}, "
         f"warmup_steps={cfg.train.lr_warmup_steps}"
     )
+    stop_reason = "max_epochs"
     for epoch in range(start_epoch + 1, cfg.train.num_epochs + 1):
         train_metrics = train_one_epoch(
             model=model,
@@ -439,6 +584,12 @@ def main():
         print(
             f"[Epoch {epoch}] "
             f"train_loss={train_metrics['total_loss']:.4f} "
+            f"train_si_snr={train_metrics['si_snr']:.4f}dB "
+            f"train_si_snri={train_metrics['si_snri']:.4f}dB "
+            f"train_freq={train_metrics['freq']:.4f} "
+            f"train_doa={train_metrics['doa']:.4f} "
+            f"train_doa_acc5={train_metrics['doa_acc']:.4f} "
+            f"train_doa_mae={train_metrics['doa_mae']:.2f}deg "
             f"val_loss={val_metrics['total_loss']:.4f} "
             f"val_si_snr={val_metrics['si_snr']:.4f}dB "
             f"val_si_snri={val_metrics['si_snri']:.4f}dB "
@@ -455,13 +606,59 @@ def main():
         else:
             epochs_without_improvement += 1
 
+        improved_separation = val_metrics["si_snri"] > best_val_si_snri
+        improved_doa_loss = (
+            math.isfinite(val_metrics["doa"]) and val_metrics["doa"] < best_val_doa_loss
+        )
+        improved_doa_acc = (
+            math.isfinite(val_metrics["doa_acc"])
+            and val_metrics["doa_acc"] > best_val_doa_acc
+        )
+        improved_doa_mae = (
+            math.isfinite(val_metrics["doa_mae"])
+            and val_metrics["doa_mae"] < best_val_doa_mae
+        )
+        if improved_separation:
+            best_val_si_snri = val_metrics["si_snri"]
+        if improved_doa_loss:
+            best_val_doa_loss = val_metrics["doa"]
+        if improved_doa_acc:
+            best_val_doa_acc = val_metrics["doa_acc"]
+        if improved_doa_mae:
+            best_val_doa_mae = val_metrics["doa_mae"]
+
         if train_state["global_step"] >= cfg.train.lr_warmup_steps:
             plateau_scheduler.step(val_metrics["total_loss"])
+
+        history.append({
+            "epoch": epoch,
+            "learning_rate": optimizer.param_groups[0]["lr"],
+            "train_total_loss": train_metrics["total_loss"],
+            "train_si_snr": train_metrics["si_snr"],
+            "train_si_snri": train_metrics["si_snri"],
+            "train_freq": train_metrics["freq"],
+            "train_doa": train_metrics["doa"],
+            "train_doa_acc5": train_metrics["doa_acc"],
+            "train_doa_mae": train_metrics["doa_mae"],
+            "val_total_loss": val_metrics["total_loss"],
+            "val_si_snr": val_metrics["si_snr"],
+            "val_si_snri": val_metrics["si_snri"],
+            "val_freq": val_metrics["freq"],
+            "val_doa": val_metrics["doa"],
+            "val_doa_acc5": val_metrics["doa_acc"],
+            "val_doa_mae": val_metrics["doa_mae"],
+        })
+        save_training_history(history, args.save_dir)
+        save_training_summary(history, args.save_dir, stop_reason)
 
         checkpoint_extra = {
             "epoch": epoch,
             "global_step": train_state["global_step"],
             "best_val": best_val,
+            "best_val_si_snri": best_val_si_snri,
+            "best_val_doa_loss": best_val_doa_loss,
+            "best_val_doa_acc": best_val_doa_acc,
+            "best_val_doa_mae": best_val_doa_mae,
             "epochs_without_improvement": epochs_without_improvement,
             "scheduler": plateau_scheduler.state_dict(),
             "config": cfg,
@@ -479,8 +676,28 @@ def main():
                 best_val=best_val,
                 config=cfg,
             )
+            save_checkpoint(
+                model, None, os.path.join(args.save_dir, "best_total_model.pt"),
+                epoch=epoch, selection_metric="val_total_loss",
+                selection_value=val_metrics["total_loss"], config=cfg,
+            )
+        metric_checkpoints = (
+            (improved_separation, "best_separation_model.pt", "val_si_snri", val_metrics["si_snri"]),
+            (improved_doa_loss, "best_doa_loss_model.pt", "val_doa_loss", val_metrics["doa"]),
+            (improved_doa_acc, "best_doa_acc_model.pt", "val_doa_acc5", val_metrics["doa_acc"]),
+            (improved_doa_mae, "best_doa_mae_model.pt", "val_doa_mae", val_metrics["doa_mae"]),
+        )
+        for should_save, filename, metric_name, metric_value in metric_checkpoints:
+            if should_save:
+                save_checkpoint(
+                    model, None, os.path.join(args.save_dir, filename),
+                    epoch=epoch, selection_metric=metric_name,
+                    selection_value=metric_value, config=cfg,
+                )
 
         if epochs_without_improvement >= cfg.train.early_stop_patience:
+            stop_reason = "early_stopping"
+            save_training_summary(history, args.save_dir, stop_reason)
             print(f"[main] Early stopping at epoch {epoch}")
             break
 

@@ -1,0 +1,7 @@
+{
+  "seed": 20260707,
+  "val_ratio": 0.1,
+  "train_speakers": 781,
+  "val_speakers": 87,
+  "overlap": 0
+}

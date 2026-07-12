@@ -30,6 +30,23 @@ datasets/
 *.avi
 *.npy
 *.npz
+*.h5
+
+# Generated dataset smoke tests and generation logs
+deal_withdata/smoke_dataset_v2/
+deal_withdata/generation_logs/
+
+# Local experiment artifacts (checkpoints, histories, metrics, and audio previews)
+checkpoints_*/
+metrics_*/
+inference_*/
+randomcrop_softkl_parallel/
+v2_large_50k/
+v2_large_50k_30ep/
+v2_large_50k_60ep_resume/
+v2_large_50k_80ep_resume/
+v2_large_50k_120ep_resume/
+ablation_3seed/*/seed_*/
 
 .DS_Store
 .vscode/

@@ -92,14 +92,14 @@ class MultiResolutionSTFTLoss(nn.Module):
 class LUSeeLLoss(nn.Module):
     """Combined loss for LUSEEL visual-only binaural model.
 
-    L_total = L_SI-SNR + lambda_freq * L_STFT + lambda_doa * L_MSE(DoA)
+    L_total = L_SI-SNR + lambda_freq * L_STFT + lambda_doa * L_KL(DoA)
     """
 
     def __init__(
         self,
         lambda_si_snr: float = 1.0,
         lambda_freq: float = 1.0,
-        lambda_doa: float = 10.0,
+        lambda_doa: float = 0.1,
         doa_num_bins: int = 360,
         doa_sigma: float = 5.0,
     ):
@@ -123,7 +123,7 @@ class LUSeeLLoss(nn.Module):
         Args:
             estimate: [B, 2, T] extracted binaural signal
             target: [B, 2, T] ground-truth binaural signal
-            doa_pred: [B, 360] predicted DoA likelihood (after sigmoid)
+            doa_pred: [B, 360] unnormalized DoA logits
             doa_gt_deg: [B] ground-truth azimuth in degrees (0-360)
         Returns:
             scalar total loss suitable for backward()
@@ -148,7 +148,7 @@ class LUSeeLLoss(nn.Module):
         else:
             freq_loss = estimate.new_zeros(())
 
-        # ── DoA loss (Gaussian-smoothed BCE) ──
+        # ── DoA loss: normalized circular soft target + KL divergence ──
         if doa_pred is None:
             if self.lambda_doa != 0.0:
                 raise ValueError("DoA prediction is disabled but lambda_doa is non-zero")
@@ -161,7 +161,12 @@ class LUSeeLLoss(nn.Module):
             diff = bins.unsqueeze(0) - doa_gt_expanded
             diff = torch.remainder(diff + 180.0, 360.0) - 180.0
             target_dist = torch.exp(-0.5 * (diff / self.doa_sigma) ** 2)
-            doa_loss = F.mse_loss(doa_pred, target_dist)
+            target_dist = target_dist / target_dist.sum(dim=-1, keepdim=True)
+            doa_loss = F.kl_div(
+                F.log_softmax(doa_pred, dim=-1),
+                target_dist.to(dtype=doa_pred.dtype),
+                reduction="batchmean",
+            )
 
         total = (
             self.lambda_si_snr * si_snr

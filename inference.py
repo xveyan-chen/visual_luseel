@@ -87,8 +87,9 @@ def inference_on_batch(
         "mixture_si_snr": _to_numpy(mixture_si_snr),
         "si_snri": _to_numpy(output_si_snr - mixture_si_snr),
     }
-    doa_distribution = outputs.get("doa_pred")
-    if doa_distribution is not None:
+    doa_logits = outputs.get("doa_pred")
+    if doa_logits is not None:
+        doa_distribution = torch.softmax(doa_logits, dim=-1)
         predicted_doa = doa_distribution.argmax(dim=-1).float()
         target_doa = device_batch["doa_gt"].float()
         result.update({
