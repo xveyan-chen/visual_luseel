@@ -192,6 +192,7 @@ def save_summary(
     trim_percent: float,
     save_records: bool = True,
     doa_feedback_mode: str = "none",
+    spatial_refiner_mode: str = "none",
 ) -> Dict:
     if save_records:
         csv_path = out_dir / "results.csv"
@@ -205,6 +206,7 @@ def save_summary(
         "num_samples": len(records),
         "trim_percent_each_tail": trim_percent,
         "doa_feedback_mode": doa_feedback_mode,
+        "spatial_refiner_mode": spatial_refiner_mode,
         "si_snr_db": _distribution_summary(records, "si_snr_db", trim_percent),
         "mixture_si_snr_db": _distribution_summary(
             records, "mixture_si_snr_db", trim_percent
@@ -266,6 +268,12 @@ def main():
         ),
     )
     parser.add_argument(
+        "--spatial-refiner-override",
+        choices=("none", "gt", "wrong", "predicted"),
+        default=None,
+        help="Override only the posterior source used by the spatial refiner",
+    )
+    parser.add_argument(
         "--metrics-only",
         action="store_true",
         help="Only write summary.json; no audio, sample directories, CSV, or per-sample logs",
@@ -298,10 +306,17 @@ def main():
                 "Checkpoint has no DoA feedback adapter; a feedback mode cannot be enabled"
             )
         model.doa_feedback_mode = args.doa_feedback_override
+    if args.spatial_refiner_override is not None:
+        if not hasattr(model, "spatial_refiner") and args.spatial_refiner_override != "none":
+            raise ValueError(
+                "Checkpoint has no spatial refiner; a spatial-refiner mode cannot be enabled"
+            )
+        model.spatial_refiner_mode = args.spatial_refiner_override
     print(
         f"[inference] checkpoint={args.checkpoint} "
         f"epoch={checkpoint.get('epoch', 'unknown')} device={device} "
-        f"doa_feedback={model.doa_feedback_mode}"
+        f"doa_feedback={model.doa_feedback_mode} "
+        f"spatial_refiner={model.spatial_refiner_mode}"
     )
 
     base_dataset = LUSEELDataset(
@@ -368,6 +383,7 @@ def main():
         trim_percent=args.trim_percent,
         save_records=(not args.metrics_only or args.save_records),
         doa_feedback_mode=model.doa_feedback_mode,
+        spatial_refiner_mode=model.spatial_refiner_mode,
     )
     print(f"[inference] summary={json.dumps(summary, ensure_ascii=False)}")
 

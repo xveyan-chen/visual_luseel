@@ -93,6 +93,7 @@ class LUSeeLLoss(nn.Module):
     """Combined loss for LUSEEL visual-only binaural model.
 
     L_total = L_SI-SNR + lambda_freq * L_STFT + lambda_doa * L_KL(DoA)
+              + lambda_spatial_template * L_template
     """
 
     def __init__(
@@ -100,6 +101,7 @@ class LUSeeLLoss(nn.Module):
         lambda_si_snr: float = 1.0,
         lambda_freq: float = 1.0,
         lambda_doa: float = 0.1,
+        lambda_spatial_template: float = 0.0,
         doa_num_bins: int = 360,
         doa_sigma: float = 5.0,
     ):
@@ -107,6 +109,7 @@ class LUSeeLLoss(nn.Module):
         self.lambda_si_snr = lambda_si_snr
         self.lambda_freq = lambda_freq
         self.lambda_doa = lambda_doa
+        self.lambda_spatial_template = lambda_spatial_template
         self.doa_num_bins = doa_num_bins
         self.doa_sigma = doa_sigma
         self.freq_loss = MultiResolutionSTFTLoss()
@@ -117,6 +120,7 @@ class LUSeeLLoss(nn.Module):
         target: torch.Tensor,
         doa_pred: Optional[torch.Tensor],
         doa_gt_deg: torch.Tensor,
+        spatial_template_loss: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Compute total loss.
 
@@ -168,15 +172,20 @@ class LUSeeLLoss(nn.Module):
                 reduction="batchmean",
             )
 
+        if spatial_template_loss is None:
+            spatial_template_loss = estimate.new_zeros(())
+
         total = (
             self.lambda_si_snr * si_snr
             + self.lambda_freq * freq_loss
             + self.lambda_doa * doa_loss
+            + self.lambda_spatial_template * spatial_template_loss
         )
 
         self.last_si_snr_loss = si_snr.detach()
         self.last_si_snr = (-si_snr).detach()
         self.last_freq = freq_loss.detach()
         self.last_doa = doa_loss.detach()
+        self.last_spatial_template = spatial_template_loss.detach()
 
         return total

@@ -28,6 +28,7 @@ import torch.nn.functional as F
 from configs.config import Config
 from .visual_encoder import VisualEncoder
 from .doa_module import DoAModule
+from .spatial_refiner import PosteriorGuidedSpatialRefiner
 from .visual_htdemucs import VisualHTDemucs
 
 
@@ -466,10 +467,15 @@ class LUSEELBinaural(nn.Module):
         self.backend = config.encoder.backend
         self.doa_enabled = getattr(config.doa, "enabled", True)
         self.doa_feedback_mode = getattr(config.doa, "feedback_mode", "none")
+        self.spatial_refiner_mode = getattr(config.doa, "spatial_refiner_mode", "none")
         if self.doa_feedback_mode not in {"none", "gt", "wrong", "predicted"}:
             raise ValueError(f"Unknown DoA feedback mode: {self.doa_feedback_mode}")
+        if self.spatial_refiner_mode not in {"none", "gt", "wrong", "predicted"}:
+            raise ValueError(f"Unknown spatial refiner mode: {self.spatial_refiner_mode}")
         if self.doa_feedback_mode != "none" and not self.doa_enabled:
             raise ValueError("DoA feedback requires the DoA branch to be enabled")
+        if self.spatial_refiner_mode != "none" and not self.doa_enabled:
+            raise ValueError("Spatial refinement requires the DoA branch to be enabled")
 
         # ── Sub-modules ──
         self.visual_encoder = VisualEncoder(
@@ -505,6 +511,14 @@ class LUSEELBinaural(nn.Module):
                     num_bins=config.doa.num_bins,
                     feature_dim=ht.transformer_dim,
                     hidden_dim=config.doa.feedback_hidden,
+                )
+            if self.spatial_refiner_mode != "none":
+                self.spatial_refiner = PosteriorGuidedSpatialRefiner(
+                    num_bins=config.doa.num_bins,
+                    channels=config.doa.spatial_refiner_channels,
+                    n_fft=config.doa.spatial_refiner_nfft,
+                    hop_length=config.doa.spatial_refiner_hop,
+                    residual_scale=config.doa.spatial_refiner_residual_scale,
                 )
             self.n_fft = ht.nfft
             self.hop_length = ht.nfft // 4
@@ -603,6 +617,21 @@ class LUSEELBinaural(nn.Module):
                     if self.doa_enabled else None
                 )
                 doa_feedback = None
+            spatial_posterior = None
+            spatial_template_loss = est_wav.new_zeros(())
+            if self.spatial_refiner_mode != "none":
+                if doa_pred is None:
+                    raise RuntimeError("Spatial refinement requires DoA logits")
+                if "doa_gt" not in batch and self.spatial_refiner_mode in {"gt", "wrong"}:
+                    raise KeyError(
+                        f"Spatial refiner mode '{self.spatial_refiner_mode}' requires batch['doa_gt']"
+                    )
+                spatial_posterior = self._posterior_for_mode(
+                    self.spatial_refiner_mode, doa_pred, batch.get("doa_gt")
+                )
+                est_wav, _, spatial_template_loss = self.spatial_refiner(
+                    est_wav, mixture, spatial_posterior, target=binaural
+                )
             specs = []
             window = torch.hann_window(
                 self.win_length, device=est_wav.device, dtype=est_wav.dtype
@@ -623,6 +652,9 @@ class LUSEELBinaural(nn.Module):
                 "doa_pred": doa_pred,
                 "doa_feedback": doa_feedback,
                 "doa_feedback_mode": self.doa_feedback_mode,
+                "spatial_refiner_posterior": spatial_posterior,
+                "spatial_refiner_mode": self.spatial_refiner_mode,
+                "spatial_template_loss": spatial_template_loss,
                 "f_intermediates": intermediates,
             }
 
@@ -726,17 +758,29 @@ class LUSEELBinaural(nn.Module):
         doa_logits: torch.Tensor,
         doa_gt: torch.Tensor,
     ) -> torch.Tensor:
-        if self.doa_feedback_mode == "predicted":
+        return self._posterior_for_mode(
+            self.doa_feedback_mode, doa_logits, doa_gt,
+            detach_predicted=getattr(self.config.doa, "feedback_detach_predicted", False),
+        )
+
+    def _posterior_for_mode(
+        self,
+        mode: str,
+        doa_logits: torch.Tensor,
+        doa_gt: torch.Tensor,
+        detach_predicted: bool = False,
+    ) -> torch.Tensor:
+        if mode == "predicted":
             posterior = F.softmax(doa_logits, dim=-1)
-            if getattr(self.config.doa, "feedback_detach_predicted", False):
+            if detach_predicted:
                 posterior = posterior.detach()
             return posterior
-        if self.doa_feedback_mode == "gt":
+        if mode == "gt":
             return self._circular_gaussian(doa_gt)
-        if self.doa_feedback_mode == "wrong":
+        if mode == "wrong":
             wrong = torch.roll(doa_gt, shifts=1, dims=0)
             angular_error = torch.remainder(wrong - doa_gt + 180.0, 360.0) - 180.0
             too_close = angular_error.abs() <= 5.0
             wrong = torch.where(too_close, torch.remainder(doa_gt + 180.0, 360.0), wrong)
             return self._circular_gaussian(wrong)
-        raise RuntimeError(f"No posterior for feedback mode {self.doa_feedback_mode}")
+        raise RuntimeError(f"No posterior for mode {mode}")

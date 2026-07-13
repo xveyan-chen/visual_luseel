@@ -80,6 +80,14 @@ class DoAConfig:
     feedback_hidden: int = 256
     feedback_sigma: float = 5.0
     feedback_detach_predicted: bool = False
+    # A physically grounded refinement path. Unlike decoder FiLM feedback,
+    # this compares mixture IPD/ILD against a posterior-selected direction
+    # template and predicts a complex time-frequency residual.
+    spatial_refiner_mode: str = "none"  # none, gt, wrong, predicted
+    spatial_refiner_channels: int = 48
+    spatial_refiner_nfft: int = 512
+    spatial_refiner_hop: int = 160
+    spatial_refiner_residual_scale: float = 0.25
     gcc_phat_freq_bins: int = 257  # n_fft//2 + 1
 
     # Single projection layer (NOT per-block 1DConv)
@@ -114,6 +122,9 @@ class TrainConfig:
     # Circular soft-label KL is O(1), unlike the previous small MSE. A weight
     # of 0.1 keeps its contribution comparable to the separation objectives.
     lambda_doa: float = 0.1
+    # Supervises the posterior-selected IPD/ILD template with the clean
+    # target binaural signal, forcing spatial feedback to remain meaningful.
+    lambda_spatial_template: float = 0.05
 
     # Data
     num_workers: int = 4

@@ -184,7 +184,10 @@ def train_one_epoch(
         doa_gt = batch["doa_gt"]               # [B]
 
         # Compute combined loss and component losses
-        loss = criterion(est_wav, target_wav, doa_pred, doa_gt)
+        loss = criterion(
+            est_wav, target_wav, doa_pred, doa_gt,
+            spatial_template_loss=outputs.get("spatial_template_loss"),
+        )
         total_si_snr += criterion.last_si_snr.item()
         total_freq += criterion.last_freq.item()
         total_doa += criterion.last_doa.item()
@@ -281,6 +284,7 @@ def validate(
             batch["binaural"],
             outputs["doa_pred"],
             batch["doa_gt"],
+            spatial_template_loss=outputs.get("spatial_template_loss"),
         )
         total_loss += loss.item()
         total_si_snr += criterion.last_si_snr.item()
@@ -402,6 +406,26 @@ def main():
         action="store_true",
         help="Detach predicted DoA posterior before the feedback adapter",
     )
+    parser.add_argument(
+        "--spatial-refiner",
+        choices=("none", "gt", "wrong", "predicted"),
+        default="none",
+        help="Posterior source for IPD/ILD-guided time-frequency spatial refinement",
+    )
+    parser.add_argument(
+        "--lambda-spatial-template",
+        type=float,
+        default=None,
+        help="Weight of clean-target IPD/ILD template supervision",
+    )
+    parser.add_argument(
+        "--spatial-refiner-only",
+        action="store_true",
+        help=(
+            "Freeze the initialized separator and DoA head; optimize only the "
+            "new posterior-guided spatial refiner for a controlled Oracle test"
+        ),
+    )
     parser.add_argument("--center-crop-audio", action="store_true", help="Center-crop training audio instead of random aligned crops")
     parser.add_argument("--num-workers", type=int, default=None, help="DataLoader worker processes (default from config)")
     parser.add_argument("--seed", type=int, default=42)
@@ -443,10 +467,21 @@ def main():
     cfg.doa.stopgrad_f = args.doa_stopgrad
     cfg.doa.feedback_mode = args.doa_feedback
     cfg.doa.feedback_detach_predicted = args.feedback_detach_predicted
+    cfg.doa.spatial_refiner_mode = args.spatial_refiner
+    if args.lambda_spatial_template is not None:
+        cfg.train.lambda_spatial_template = args.lambda_spatial_template
     if args.disable_doa and (args.doa_features != "f_gcc" or args.doa_stopgrad):
         raise ValueError("DoA feature ablations cannot be combined with --disable-doa")
     if args.disable_doa and args.doa_feedback != "none":
         raise ValueError("DoA feedback cannot be combined with --disable-doa")
+    if args.disable_doa and args.spatial_refiner != "none":
+        raise ValueError("Spatial refinement cannot be combined with --disable-doa")
+    if args.doa_feedback != "none" and args.spatial_refiner != "none":
+        raise ValueError(
+            "Use one feedback mechanism per run: --doa-feedback or --spatial-refiner"
+        )
+    if args.spatial_refiner_only and args.spatial_refiner == "none":
+        raise ValueError("--spatial-refiner-only requires --spatial-refiner")
     if args.feedback_detach_predicted and args.doa_feedback != "predicted":
         raise ValueError(
             "--feedback-detach-predicted requires --doa-feedback predicted"
@@ -482,12 +517,14 @@ def main():
         f"[main] DoA feedback: mode={cfg.doa.feedback_mode}; "
         f"detach_predicted={cfg.doa.feedback_detach_predicted}"
     )
+    print(f"[main] Spatial refiner: mode={cfg.doa.spatial_refiner_mode}")
     print(f"[main] Random seed: {args.seed}")
     print(
         "[main] Loss weights: "
         f"lambda_si_snr={cfg.train.lambda_si_snr}, "
         f"lambda_freq={cfg.train.lambda_freq}, "
-        f"lambda_doa={cfg.train.lambda_doa}"
+        f"lambda_doa={cfg.train.lambda_doa}, "
+        f"lambda_spatial_template={cfg.train.lambda_spatial_template}"
     )
 
     # Data
@@ -533,7 +570,10 @@ def main():
         init_state = torch.load(args.init_checkpoint, map_location="cpu")
         state_dict = init_state.get("model", init_state)
         incompatible = model.load_state_dict(state_dict, strict=False)
-        allowed_missing_prefixes = ("doa_feedback_adapter.",)
+        allowed_missing_prefixes = (
+            "doa_feedback_adapter.",
+            "spatial_refiner.",
+        )
         unexpected_missing = [
             key for key in incompatible.missing_keys
             if not key.startswith(allowed_missing_prefixes)
@@ -562,11 +602,24 @@ def main():
     if loaded_lip and loaded_face and not args.finetune_visual:
         model.visual_encoder.freeze_backbones()
         print("[main] Frozen pretrained lipreading and identity backbones")
+    if args.spatial_refiner_only:
+        for parameter in model.parameters():
+            parameter.requires_grad = False
+        for parameter in model.spatial_refiner.parameters():
+            parameter.requires_grad = True
+        frozen_trainable = sum(
+            parameter.numel() for parameter in model.parameters() if parameter.requires_grad
+        )
+        print(
+            "[main] Frozen all initialized modules; training Spatial Refiner only "
+            f"({frozen_trainable:,} trainable parameters)"
+        )
 
     criterion = LUSeeLLoss(
         lambda_si_snr=cfg.train.lambda_si_snr,
         lambda_freq=cfg.train.lambda_freq,
         lambda_doa=cfg.train.lambda_doa,
+        lambda_spatial_template=cfg.train.lambda_spatial_template,
         doa_num_bins=cfg.doa.num_bins,
         doa_sigma=5.0,
     ).to(device)
