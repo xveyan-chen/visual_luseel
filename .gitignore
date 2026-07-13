@@ -47,6 +47,7 @@ v2_large_50k_60ep_resume/
 v2_large_50k_80ep_resume/
 v2_large_50k_120ep_resume/
 ablation_3seed/*/seed_*/
+doa_feedback_oracle/
 
 .DS_Store
 .vscode/
