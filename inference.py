@@ -17,7 +17,10 @@ from dataset import LUSEELDataset
 from models.luseel_binaural import LUSEELBinaural
 
 
-DEFAULT_CHECKPOINT = "/home/cxy/work1/luseel/checkpoints_htdemucs/best_model.pt"
+DEFAULT_CHECKPOINT = str(
+    Path(__file__).resolve().parent
+    / "checkpoints/hard2_selfverify_seed42/best_separation_model.pt"
+)
 
 
 class IndexedDataset(Dataset):

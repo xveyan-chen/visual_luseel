@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT=/home/cxy/work1/luseel_visual
+PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON=/home/cxy/miniconda3/envs/visualvoice/bin/python
 DATA=/datasets/voxceleb2_exchange_datasets
 LOG_DIR="$PROJECT/deal_withdata/generation_logs"

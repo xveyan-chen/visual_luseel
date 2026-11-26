@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Two independent, speaker-disjoint hard-set protocols. Source assets remain
 # on /datasets; visual assets below /backup are symlinks, not cross-device copies.
-PROJECT="/home/cxy/work1/luseel_visual"
+PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON="/home/cxy/miniconda3/envs/visualvoice/bin/python"
 SOURCE="/datasets/voxceleb2_exchange_datasets"
 OUTPUT="/backup/cxy/luseel_visual_hard_data"

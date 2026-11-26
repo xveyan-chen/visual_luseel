@@ -33,7 +33,7 @@ original test speakers remain disjoint from both.
 ## Generate 50k train mixtures
 
 ```bash
-cd /home/cxy/work1/luseel_visual
+cd /home/cxy/work1/luseel_visual_release
 
 sudo /home/cxy/miniconda3/envs/visualvoice/bin/python \
   deal_withdata/spatial_mixer.py \

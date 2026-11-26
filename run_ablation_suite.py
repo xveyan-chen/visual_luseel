@@ -109,11 +109,11 @@ def main():
     )
     parser.add_argument(
         "--pretrained-lipreading",
-        default="/home/cxy/work1/luseel/pretrained_models/lipreading_best.pth",
+        default=str(Path(__file__).resolve().parent / "dependencies/pretrained_models/lipreading_best.pth"),
     )
     parser.add_argument(
         "--pretrained-facial",
-        default="/home/cxy/work1/luseel/pretrained_models/facial_best.pth",
+        default=str(Path(__file__).resolve().parent / "dependencies/pretrained_models/facial_best.pth"),
     )
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", type=int, default=4)

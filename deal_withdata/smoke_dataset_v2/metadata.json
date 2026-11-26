@@ -1,10 +1,10 @@
 {
   "generation": {
     "schema_version": 2,
-    "generator": "/home/cxy/work1/luseel_visual/deal_withdata/spatial_mixer.py",
+    "generator": "/home/cxy/work1/luseel_visual_release/deal_withdata/spatial_mixer.py",
     "seed": 20260707,
     "sample_rate": 16000,
-    "sofa": "/home/cxy/work1/luseel_visual/deal_withdata/subject_003.sofa",
+    "sofa": "/home/cxy/work1/luseel_visual_release/deal_withdata/subject_003.sofa",
     "spatial_mode": "horizontal",
     "elevation_tolerance": 1.0,
     "snr_range_db": [
