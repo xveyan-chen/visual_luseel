@@ -1,5 +1,5 @@
 {
-  "checkpoint": "/home/cxy/work1/luseel_visual/brir_v1_core/seed42/localization_f_gcc/checkpoints/best_doa_loss_model.pt",
+  "checkpoint": "/home/cxy/work1/luseel_visual_release/checkpoints/brir_v1_seed42/localization_f_gcc/checkpoints/best_doa_loss_model.pt",
   "num_samples": 5000,
   "trim_percent_each_tail": 5.0,
   "doa_feedback_mode": "none",

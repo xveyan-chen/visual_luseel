@@ -82,4 +82,4 @@ Self-verified 的 training_summary.json 顶层 best_epoch=42 对应 total_loss�
 - [普通 Adapter 错误反馈测试](../brir_v1_core/seed42/metrics_adapter_wrong/summary.json)
 - [完整模型训练摘要](../brir_v1_core/seed42/selfverify/checkpoints/training_summary.json)
 
-其余结果均位于 `/home/cxy/work1/luseel_visual/brir_v1_core/seed42/metrics_*/summary.json`；逐样本记录位于各目录的 `results.csv`。
+其余结果均位于 `/home/cxy/work1/luseel_visual_release/checkpoints/brir_v1_seed42/metrics_*/summary.json`；逐样本记录位于各目录的 `results.csv`。
