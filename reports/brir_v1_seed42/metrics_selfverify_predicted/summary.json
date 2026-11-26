@@ -1,0 +1,37 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel_visual/brir_v1_core/seed42/selfverify/checkpoints/best_separation_model.pt",
+  "num_samples": 5000,
+  "trim_percent_each_tail": 5.0,
+  "doa_feedback_mode": "none",
+  "spatial_refiner_mode": "none",
+  "decoder_spatial_mode": "predicted",
+  "si_snr_db": {
+    "mean": 8.541403397288173,
+    "median": 9.258906364440918,
+    "std": 4.713226129264766,
+    "trimmed_mean": 9.023678049617343
+  },
+  "mixture_si_snr_db": {
+    "mean": 0.04695986144775525,
+    "median": 0.04746142029762268,
+    "std": 1.813930615430692,
+    "trimmed_mean": 0.050960632883115774
+  },
+  "si_snri_db": {
+    "mean": 8.494443532758952,
+    "median": 9.166823387145996,
+    "std": 4.744177535522841,
+    "trimmed_mean": 8.979074187437693
+  },
+  "doa_accuracy_5deg": 0.6964,
+  "mean_doa_error_deg": 15.01436540222168,
+  "median_doa_error_deg": 2.897003173828125,
+  "trimmed_mean_doa_error_deg": 8.01529685804579,
+  "doa_reliability": {
+    "mean": 0.9065382108539343,
+    "median": 0.9253028929233551,
+    "std": 0.07461608853751589,
+    "trimmed_mean": 0.9159390756818984
+  },
+  "doa_reliability_brier": 0.24694810086700317
+}

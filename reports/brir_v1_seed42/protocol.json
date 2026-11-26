@@ -1,0 +1,26 @@
+{
+  "dataset": "BRIR-v1 multi-subject HRTF plus random room response",
+  "seed": 42,
+  "epochs_max": 120,
+  "early_stop_patience": 30,
+  "batch_size": 8,
+  "num_workers_per_lane": 8,
+  "train_metadata": "/datasets/voxceleb2_exchange_datasets/nvme_cache_luseel/brir_v1/brir2_train/metadata.json",
+  "val_metadata": "/datasets/voxceleb2_exchange_datasets/nvme_cache_luseel/brir_v1/brir2_val/metadata.json",
+  "test_metadata": "/datasets/voxceleb2_exchange_datasets/nvme_cache_luseel/brir_v1/brir2_test/metadata.json",
+  "split_sizes": {
+    "train": 50000,
+    "val": 5000,
+    "test": 5000
+  },
+  "hrtf_subjects": {
+    "train": 16,
+    "val": 4,
+    "test": 4
+  },
+  "lanes": {
+    "gpu0": ["extraction_only", "localization_gcc_only", "adapter_uniform"],
+    "gpu1": ["localization_f_gcc", "joint_no_feedback"],
+    "gpu2": ["adapter_predicted", "selfverify"]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel_visual/brir_v1_core/seed42/localization_gcc_only/checkpoints/best_doa_loss_model.pt",
+  "num_samples": 5000,
+  "trim_percent_each_tail": 5.0,
+  "doa_feedback_mode": "none",
+  "spatial_refiner_mode": "none",
+  "decoder_spatial_mode": "none",
+  "si_snr_db": {
+    "mean": -33.08408463058472,
+    "median": -32.104007720947266,
+    "std": 6.095285879187969,
+    "trimmed_mean": -32.77790769026014
+  },
+  "mixture_si_snr_db": {
+    "mean": 0.04695986144775525,
+    "median": 0.04746142029762268,
+    "std": 1.813930615430692,
+    "trimmed_mean": 0.050960632883115774
+  },
+  "si_snri_db": {
+    "mean": -33.13104447784424,
+    "median": -32.00865173339844,
+    "std": 6.160979707945636,
+    "trimmed_mean": -32.81109814622667
+  },
+  "doa_accuracy_5deg": 0.3604,
+  "mean_doa_error_deg": 34.37890829620361,
+  "median_doa_error_deg": 9.95599365234375,
+  "trimmed_mean_doa_error_deg": 28.719074495103623
+}

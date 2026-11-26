@@ -3,7 +3,9 @@
 # Safe to re-run: every split passes --resume and writes metadata atomically.
 set -euo pipefail
 
-PROJECT="/home/cxy/work1/luseel_visual"
+# Resolve the repository root from this script so the release copy is
+# reproducible after the original worktree is removed or relocated.
+PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON="/home/cxy/miniconda3/envs/visualvoice/bin/python"
 SOURCE="/datasets/voxceleb2_exchange_datasets"
 ASSETS="${SOURCE}/spatial_assets"

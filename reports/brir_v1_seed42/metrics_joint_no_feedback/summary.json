@@ -1,0 +1,30 @@
+{
+  "checkpoint": "/home/cxy/work1/luseel_visual/brir_v1_core/seed42/joint_no_feedback/checkpoints/best_separation_model.pt",
+  "num_samples": 5000,
+  "trim_percent_each_tail": 5.0,
+  "doa_feedback_mode": "none",
+  "spatial_refiner_mode": "none",
+  "decoder_spatial_mode": "none",
+  "si_snr_db": {
+    "mean": 8.516420207479596,
+    "median": 9.232745170593262,
+    "std": 4.764837233653497,
+    "trimmed_mean": 9.019430990537007
+  },
+  "mixture_si_snr_db": {
+    "mean": 0.04695986144775525,
+    "median": 0.04746142029762268,
+    "std": 1.813930615430692,
+    "trimmed_mean": 0.050960632883115774
+  },
+  "si_snri_db": {
+    "mean": 8.469460341492296,
+    "median": 9.171578407287598,
+    "std": 4.781573210168141,
+    "trimmed_mean": 8.974780488385095
+  },
+  "doa_accuracy_5deg": 0.6826,
+  "mean_doa_error_deg": 15.223301914978027,
+  "median_doa_error_deg": 2.9684906005859375,
+  "trimmed_mean_doa_error_deg": 8.164034947713215
+}
