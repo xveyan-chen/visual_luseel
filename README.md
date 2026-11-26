@@ -14,10 +14,11 @@ The model takes a binaural mixture, one target face frame, and synchronized targ
 - `paper_draft/`, `paper_figures/`, `figures/`: paper materials
 - `results/`: selected experiment reports
 - `checkpoints/`: selected local checkpoints; ignored by Git because model files are large
+- `dependencies/`: vendored Demucs source and VisualVoice-derived pretrained weights
 
 ## Reproducibility requirements
 
-The project expects the Demucs source at `/home/cxy/work1/demucs` and the Visual LuSeeL Python environment at `/home/cxy/miniconda3/envs/visualvoice`. Visual pretrained weights are kept outside this repository at `/home/cxy/work1/luseel/pretrained_models`.
+The release includes the Demucs source under `dependencies/demucs/` and the VisualVoice-derived pretrained weights under `dependencies/pretrained_models/`. The Visual LuSeeL Python environment is still external at `/home/cxy/miniconda3/envs/visualvoice`. Set `DEMUCS_ROOT` only if you want to override the bundled Demucs copy.
 
 Dataset files are intentionally not included. Set the metadata paths in the launch scripts to the local dataset cache before training.
 

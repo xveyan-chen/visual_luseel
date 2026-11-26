@@ -23,6 +23,8 @@ def _resolve_demucs_source() -> Path:
         candidates.append(Path(configured).expanduser())
     # luseel_visual/models -> work1 -> demucs/demucs (Python project root)
     candidates.append(Path(__file__).resolve().parents[2] / "demucs" / "demucs")
+    # Self-contained release layout: dependencies/demucs/demucs.
+    candidates.append(Path(__file__).resolve().parents[1] / "dependencies" / "demucs" / "demucs")
     for candidate in candidates:
         if (candidate / "demucs" / "htdemucs.py").is_file():
             return candidate
