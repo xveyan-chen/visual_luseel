@@ -1,0 +1,14 @@
+{
+  "samples_checked": 5000,
+  "num_sources": 3,
+  "max_relative_mixture_sum_error": 0.025171415543647917,
+  "mean_relative_mixture_sum_error": 0.0016428237482467147,
+  "max_snr_metadata_error_db": 0.01122750399974315,
+  "mean_snr_metadata_error_db": 0.0025353153032020093,
+  "angle_bin_counts": {
+    "5-15": 1250,
+    "15-30": 1250,
+    "30-60": 1250,
+    "60-180": 1250
+  }
+}

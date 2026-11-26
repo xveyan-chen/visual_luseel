@@ -1,0 +1,92 @@
+\documentclass{article}
+
+
+\usepackage{spconf,amsmath,graphicx}
+\usepackage{xcolor,soul,framed} %,caption
+
+\colorlet{shadecolor}{yellow}
+
+\usepackage{array}
+\usepackage{url}
+
+\usepackage{cite}
+\usepackage{booktabs} 
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{amsfonts}
+\usepackage{float}
+
+\usepackage{hyperref}
+\usepackage{etoolbox,siunitx}
+\robustify\bfseries
+\usepackage{balance}
+
+\usepackage{amssymb}% http://ctan.org/pkg/amssymb
+\usepackage{pifont}% http://ctan.org/pkg/pifont
+\newcommand{\cmark}{\ding{51}}%
+\newcommand{\xmark}{\ding{55}}%
+\DeclareMathOperator*{\argmin}{arg\,min}  % in your
+
+
+\begin{document}
+\ninept
+\setlength{\parindent}{0pt}
+
+\begin{flushleft}
+Paper ID: 2003 \\
+Paper Title: ImagineNET: Target Speaker Extraction with Intermittent Visual Cue through Embedding Inpainting\\
+\end{flushleft}
+
+We would like to thank the editor and reviewers for your efforts and invaluable comments that improve the paper. Your comments prompted us to look into the research problem and the presentation in a greater detail. The responses to the reviewers’ comments point-by-point are summarized as follows:
+
+\subsection*{Reviewer \#1}
+
+\textbf{Qns1:} As audio-visual speaker extraction attracts much attention in recent years, several methods have been proposed. Why only the TDSE network is used as baseline?
+
+\textbf{Ans1:}
+Thank you very much for your comment. The proposed multi-task learning framework could also be apply to other audio-visual speaker extraction models. We chose TDSE network as the baseline as it is the most widely used state-of-the-art time-domain audio-visual speaker extraction models. 
+
+
+\textbf{Qns2:} In eq.(1) and the results in Table(2), the experiment was performed to prove the effectiveness while $\lambda=1$. Could $\lambda$ be other value and gets better performance?
+
+\textbf{Ans2:} Thank you very much for your comment. We tried different $\lambda \in  [0.1, 1, 10]$, and find that $\lambda=1$ achieves the best SI-SDR on the validation set with the VSR embedding. Therefore, we reported the results with $\lambda=1$ only due to space limitation.
+
+
+
+\subsection*{Reviewer \#2}
+
+\textbf{Qns1:} Although the focus of this study is on improving the quality of extracted speech, the restoration performance of the inpainting framework may also be of interest to readers. 
+
+\textbf{Ans1:}
+Thank you very much for your comment. We are restoring the corrupted visual embeddings instead of the original visual image stream in our implementation. Therefore, it is hard to quantify the restoration performance. especially in comparison to other existing image inpainting frameworks.  
+
+\subsection*{Reviewer \#3}
+
+\textbf{Qns1:} The use of small letter and capital letters can be a bit confusing. x is a 1-D audio signal as far as I understood while v is probably a 2D visual signal. Also why do you change from small letters to capital letter when moving from signals to embedding? 
+
+\textbf{Ans1:} Thank you very much for your comment. In this paper, we used smaller letter for raw audio or visual signals, i.e.,  x for waveform speech signal, and v for image signals. We used capital letters to represent embeddings in the latent space, i.e., X for latent speech embeddings and V for latent visual embeddings.
+
+\textbf{Qns2:} Why is there $\hat{V}$ in equation (3) and $\hat{V}^r$ in equation (1)? This difference is never clearly explained. 
+
+\textbf{Ans2:} Thank you very much for your comment. 
+Equations (3) and (4) are the explicit formulations of the error functions $\mathcal{L}_{MSE}$ and $\mathcal{L}_{infoNCE}$ which process the ground-truth non-missing visual embedding $\mathcal{V}$ and the visual decoder output $\hat{V}$. In equation (1), $\mathcal{L}_{v}$ implements those error functions with $\mathcal{L}_{v} \in [\mathcal{L}_{MSE}$, $\mathcal{L}_{infoNCE}]$. Since we have multiple visual decoders in our architecture (in total $\mathcal{R}-1$), we apply $\mathcal{L}_{v}$ on all of them, indicated by $\sum_{r=1}^{R-1}\mathcal{L}_{v} (V, \hat{V}^r)$. We will make this more clear in the final manuscript.
+
+%In equation (1), the $\hat{V}^r$ refers to every visual decoder's output, with $r \in [1, ... , R-1]$. In equation (3), the use of $\hat{V}$ represents it is one of the input to $\mathcal{L}_{MSE} (V, \hat{V})$, while it can be substituted with any of the $\hat{V}^r$ with $r \in [1, ... , R-1]$. We will clarify this more clearly in the revised paper.
+
+% The $\hat{V}$ in equation (3) should be  $\hat{V}^r$, which is the same as in equation (1). We will modify our equation (3) and (4) in our manuscript.
+
+\textbf{Qns3:} Presenting 3 figures after the point in Table 1 is probably too much. Is this even significant? 
+
+\textbf{Ans3:} Thank you very much for your comment. In table 1, the results are reported as mean values over all test set samples and, therefore, a significant test is hard to perform. The number of digits for presenting the results has been chosen in order to better illustrate the differences in the results for the respective models/settings. 
+% In table 1, the average SI-SDR of all utterances in the test set is reported, which presents the overall system performance. However in Fig.2 and Fig.3, we categorize the utterances in the test set based on different percentage of available video frames. Therefore, Fig.2 and Fig.3 analyzed in detail how the ImagineNET perform compared with the TDSE under different intermittent settings.
+
+\textbf{Qns4:} Using system number in the first column of Table 1/2 is confusing as this seem to be something internal never used elsewhere. 
+
+\textbf{Ans4:} Thank you very much for your comment. We used system number such that reader could easily understand which system we are referring to when we explain the experimental results in Section 4. 
+
+\textbf{Qns5:} In 4.1 your assumption is that the number of parameters is the cause of the performance difference but this could be caused by plenty of other things (architecture itself, training data...) 
+
+\textbf{Ans5:} Thank you very much for your comments. We agree with you that this may be due to other reasons,  e.g.,  the architecture and training data are indeed different. We will modify our manuscript to remove that statement.
+
+
+\end{document}

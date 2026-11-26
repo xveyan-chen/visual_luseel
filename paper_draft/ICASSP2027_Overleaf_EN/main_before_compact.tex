@@ -1,0 +1,257 @@
+% English working draft translated from ICASSP2027_中文修订稿.md.
+% Uses the author's supplied spconf template, NOT a verified 2027 template.
+% Keep all four experimental tables. Do not remove controls to fit a page limit.
+\documentclass{article}
+\usepackage{spconf,amsmath,amssymb,graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,multirow,array,tabularx,cite,url}
+\usepackage{xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\model}{Visual LuSeeL}
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\sisnr}{\text{SI-SNR}}
+\newcommand{\mrstft}{\text{MRSTFT}}
+\newcommand{\dcirc}{d_{\mathrm{circ}}}
+\newcommand{\ms}[2]{\ensuremath{#1\!\pm\!#2}}
+\newcommand{\best}[2]{\ensuremath{\mathbf{#1\!\pm\!#2}}}
+\newcommand{\na}{\textemdash}
+\newcommand{\yes}{\ensuremath{\checkmark}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{Visual LuSeeL: Self-Verified Spatial Feedback for Visually Guided Binaural Speech Extraction and Localization}
+% TODO(author): Replace with your own authors/affiliations; check review policy.
+\name{Author names to be completed}
+\address{Affiliations to be completed}
+
+\begin{document}
+\ninept
+\maketitle
+
+\begin{abstract}
+Audio-visual target speech extraction determines whom to listen to, whereas target-conditioned localization estimates where that speaker is. These tasks provide complementary information, but shared representations alone do not ensure that predicted directions benefit reconstruction. We propose \model, which conditions a hybrid time--frequency extractor on the target face and synchronized lip motion. Target-aware spectral features are fused with GCC-PHAT cues to estimate a direction-of-arrival (DoA) posterior. A spatial adapter uses this posterior to modulate the decoder inputs, while a self-verification head controls feedback strength using target-related evidence. On the synthetic Hard2 and Hard3 binaural datasets, the complete model improves SI-SNRi over extraction-only training by 2.17 and 0.57\,dB, respectively. Adding extraction supervision to the F+GCC localization model reduces DoA mean absolute error by 0.89$^\circ$ and 2.26$^\circ$. Under controlled wrong-direction feedback on Hard2, self-verification reduces the SI-SNRi degradation from 14.80 to 0.10\,dB. These results support complementary roles for target-aware representations and spatial feedback, although the additional extraction gain in three-speaker mixtures remains limited.
+\end{abstract}
+
+\begin{keywords}
+Audio-visual target speech extraction, binaural localization, spatial feedback, self-verification
+\end{keywords}
+
+\section{Introduction}
+\label{sec:intro}
+When several people speak simultaneously, an interactive system must recover the intended speaker's voice and determine its direction. Target speech extraction uses an auxiliary cue to recover one speaker without first separating and identifying every source~\cite{xu2020spex,lin2023avsepformer,tao2025seanet}. Visual conditioning is particularly useful: facial appearance provides identity-related information, while synchronized lip motion provides time-varying articulatory cues~\cite{gao2021visualvoice}. We study joint extraction and localization given a binaural mixture, a cropped target face, and synchronized target lip motion. The visual inputs do not include the target's coordinates in the original image or camera-to-microphone calibration.
+
+Binaural signals encode spatial information through interaural timing, phase, and level differences. However, spatial cues in a mixture do not directly identify which source is the target. A visually conditioned extractor can provide target-aware acoustic representations for localization; conversely, a direction estimate can constrain reconstruction. Language-queried LuSeeL~\cite{pan2026luseel} links binaural extraction and localization through a hybrid backbone and spectral/GCC features. We build on this joint architecture for visual target conditioning. Crucially, joint losses alone do not create an explicit forward path from the predicted direction to speech reconstruction.
+
+Directly feeding predicted directions into an extractor introduces another risk: an incorrect direction may suppress the target and reinforce interference. Spatial feedback must therefore address two questions: how to turn a direction posterior into a useful reconstruction condition, and when to trust that condition.
+
+We address these questions with \model. Face and lip features condition HTDemucs~\cite{rouard2023htdemucs}; target-aware spectral outputs from its five Transformer layers are aggregated with mixture GCC-PHAT features to estimate the target DoA. A spatial adapter combines this posterior with mixture interaural cues and modulates both audio branches before decoding. A self-verification head predicts feedback reliability from the posterior and target-aware localization features. All stages execute in a single forward pass.
+
+Our contributions are threefold. First, we extend the joint binaural architecture to visual target conditioning and introduce explicit posterior-to-decoder spatial feedback. Second, we develop a self-verified adapter that combines learned reliability gating with mismatched-direction training to mitigate harmful feedback. Third, controlled experiments on two- and three-speaker mixtures distinguish the effects of target representations, extraction supervision, visual cues, and spatial feedback, and identify the limits of the gains under increased speaker competition.
+
+\begin{figure*}[t]
+  \centering
+  % Upload your final architecture as fig/architecture.pdf to replace the schematic.
+  \IfFileExists{fig/architecture.pdf}{%
+    \includegraphics[width=\textwidth]{fig/architecture.pdf}%
+  }{\input{fig/architecture_schematic.tex}}
+  \caption{\model. Target face and lip features condition the time--frequency extractor. Spectral features $F$ and mixture GCC-PHAT support target DoA prediction. The posterior $p$ and mixture IPD/ILD drive a spatial adapter at the decoder input; a learned gate $g$ controls this feedback. Only target visual cues and the binaural mixture are inference inputs. Supervision and encoder--decoder skip connections are omitted for clarity. The gate used by the adapter is detached; the posterior-to-adapter path remains differentiable.}
+  \label{fig:architecture}
+\end{figure*}
+
+\section{Method}
+\label{sec:method}
+\subsection{Task and visually conditioned extraction}
+Given a binaural mixture $x\in\mathbb{R}^{2\times T}$, target face image $r$, and synchronized lip sequence $v$, the model estimates target binaural speech $\hat{s}\in\mathbb{R}^{2\times T}$ and horizontal azimuth $\hat{\theta}\in[0,360^\circ)$. Clean target speech and ground-truth DoA provide supervision, not reconstruction conditions in the standard predicted-direction mode. Fig.~\ref{fig:architecture} summarizes the architecture.
+
+The HTDemucs time branch encodes the stereo waveform, while its frequency branch jointly encodes the real and imaginary parts of the left/right short-time Fourier transforms (STFTs). Pretrained face and lipreading encoders produce an identity vector and a lip-feature sequence. We repeat the identity vector over time, concatenate it with the lip features, and project the result to a 640-dimensional visual condition $V$. Both pretrained encoders are frozen; the fusion projection is trainable.
+
+The cross-domain Transformer interleaves three self-attention layers with two cross-domain attention layers. Temporally aligned visual features modulate both audio branches through FiLM~\cite{perez2018film} before each self-attention layer. Cross-domain attention exchanges information between the two \emph{audio} branches. We collect the frequency outputs $\{F_i\}_{i=1}^{5}$ from all five layers for localization. The final frequency/time representations $Z_F,Z_T$ are spatially modulated and decoded into target binaural speech.
+
+\subsection{Target-aware localization}
+Each $F_i$ undergoes positional alignment and a one-dimensional convolutional projection. The projected features are concatenated and compressed by an F-DoA encoder into $z_F$. In parallel, PHAT normalization, temporal averaging, and an inverse transform of the mixture cross-power spectrum yield a GCC-PHAT feature $z_G$. The localization head predicts
+\begin{equation}
+ z=[z_F;z_G],\quad p=\operatorname{Softmax}(f_{\mathrm{DoA}}(z)),\quad
+ \hat{\theta}=\arg\max_k p_k.
+ \label{eq:doa}
+\end{equation}
+The 360 bins have a spacing of $1^\circ$. Mixture-derived $z_G$ provides interaural evidence; visually conditioned $z_F$ supplies target-related information. The five spectral outputs support one DoA estimate rather than repeated extraction--localization iterations.
+
+\subsection{Self-verified spatial feedback}
+The spatial adapter operates after the Transformer and before the decoder. Let $T_k$ be a learnable frequency-dependent template for direction bin $k$, with posterior-weighted template $T(p)=\sum_k p_kT_k$. The mixture STFT yields three interaural cue channels,
+\begin{equation}
+ C_x=[\cos(\mathrm{IPD}),\sin(\mathrm{IPD}),\tanh(\mathrm{ILD})],
+ \label{eq:cues}
+\end{equation}
+where $\mathrm{IPD}=\arg X_L-\arg X_R$ and $\mathrm{ILD}=\log(|X_L|+\epsilon)-\log(|X_R|+\epsilon)$. After interpolation to the decoder-input time--frequency grid, we form $E=[C_x;C_x-T(p)]$. A two-dimensional convolutional network maps $E$ to a frequency residual $\Delta_F$, and an MLP maps $p$ to time-branch FiLM parameters $(\gamma,\beta)$.
+
+The self-verification head estimates reliability from the posterior and localization representation:
+\begin{equation}
+ g=\operatorname{sigmoid}\!\left(h(\sg(p),\sg(z))\right).
+ \label{eq:gate}
+\end{equation}
+With stop-gradient operator $\sg$, the adapter applies
+\begin{align}
+ \widetilde{Z}_F &= Z_F+\alpha\,\sg(g)\Delta_F,\label{eq:freqadapter}\\
+ \widetilde{Z}_T &= Z_T\odot[1+\sg(g)\gamma]+\sg(g)\beta,
+ \label{eq:timeadapter}
+\end{align}
+where $\alpha=0.25$ and parameters are broadcast over the corresponding dimensions. Zero-initialized output projections make the residual and FiLM transformations initially identical to the unmodulated mapping.
+
+For an unmodified posterior, the reliability label indicates whether the predicted direction is within $\pm5^\circ$ of the ground truth. During training, with probability 0.25, we circularly shift the posterior and label it as a mismatch. The shifted posterior is supplied to both the verifier and adapter. The verifier inputs and the gate applied to reconstruction are detached: the reliability loss trains only the verifier, and extraction losses cannot directly optimize its gate predictor. Standard inference uses the model's own posterior without this corruption. Self-verification learns consistency with target-related evidence; it does not guarantee detection of every localization error.
+
+\subsection{Training objectives}
+The complete objective is
+\begin{equation}
+ \begin{split}
+ \mathcal{L}={}&\mathcal{L}_{\sisnr}+\mathcal{L}_{\mrstft}
+       +0.1\mathcal{L}_{\mathrm{DoA}}\\
+       &+0.2\mathcal{L}_{\mathrm{tpl}}+0.2\mathcal{L}_{\mathrm{ver}}.
+ \end{split}
+ \label{eq:loss}
+\end{equation}
+$\mathcal{L}_{\sisnr}$ averages negative SI-SNR over both ears. At FFT sizes 512, 1024, and 2048, $\mathcal{L}_{\mrstft}$ averages the L1 distances between predicted and clean $\log(1+|\mathrm{STFT}|)$ spectra and their first-order temporal differences over resolutions and channels.
+
+For target azimuth $\theta^*$, let $\dcirc$ denote the shortest circular distance. We use normalized circular soft labels and a KL localization loss:
+\begin{align}
+ q_k &= \frac{\exp[-\dcirc(k,\theta^*)^2/(2\sigma^2)]}
+                 {\sum_j\exp[-\dcirc(j,\theta^*)^2/(2\sigma^2)]},\label{eq:softlabels}\\
+ \mathcal{L}_{\mathrm{DoA}} &= \sum_k q_k\log\frac{q_k}{p_k},\qquad \sigma=5^\circ.
+ \label{eq:kl}
+\end{align}
+$\mathcal{L}_{\mathrm{tpl}}$ is the Smooth L1 distance between the posterior-weighted template and clean target interaural cues, temporally averaged with weights given by the product of the two ear magnitudes. Clean cues are used only for training supervision. $\mathcal{L}_{\mathrm{ver}}$ is binary cross-entropy on reliability. Except for the detached verification path, the posterior-to-adapter connection is differentiable: extraction losses can update the localization branch through feedback, while the DoA loss can update shared extraction features through $F$.
+
+\section{Experimental Setup}
+\label{sec:setup}
+\subsection{Synthetic binaural data}
+We construct mixtures from single-speaker VoxCeleb2 clips~\cite{chung2018voxceleb2}. Each source is convolved with near-horizontal head-related impulse responses (HRIRs) from one subject and then mixed binaurally. Directions are sampled from the available HRTF measurements. The separately rendered target provides extraction supervision. Speaker-disjoint lists define the training, validation, and test splits. Both Hard2 and Hard3 contain 50,000/5,000/5,000 mixtures for these splits.
+
+Hard2 contains one target and one interfering speaker. Their circular angular separation is sampled in balanced proportions from $5^\circ$--$15^\circ$, $15^\circ$--$30^\circ$, $30^\circ$--$60^\circ$, and $60^\circ$--$180^\circ$. Hard3 adds a second interferer at least $60^\circ$ from the target. For the signal-to-interference ratio (SIR), we select one of $[-8,-5]$, $[-5,0]$, and $[0,5]$\,dB with equal probability and sample uniformly within it. In Hard3, SIR is defined relative to the \emph{sum} of both interferers.
+
+Stored mixtures retain their original clip lengths. At loading time, 16-kHz audio and target lip motion are synchronously cropped to 2.56\,s and 64 frames. Cropping is random for training and deterministic for validation and testing. SIR is set on full rendered clips, so the realized crop-level SIR can vary with speech activity. Neither protocol adds noise or room reverberation. They evaluate near-angle and multi-speaker competition with a fixed HRTF, not cross-room or cross-HRTF generalization.
+
+\subsection{Implementation and evaluation}
+HTDemucs uses depth-four time/frequency encoders and decoders and a five-layer, eight-head Transformer. Visual encoders are initialized with VisualVoice pretrained weights~\cite{gao2021visualvoice} and frozen; the remaining task modules are trained from scratch. For Hard2/Hard3, batch sizes are 8/16 and linear warmup lasts 5,000/2,500 updates. We use AdamW with a learning rate of $10^{-4}$ after warmup, weight decay $10^{-4}$, and a maximum of 120 epochs. For our main experiments, validation-loss-based learning-rate adjustment and early stopping use patience values of 10 and 30, respectively.
+
+Checkpoints are selected by validation SI-SNRi for extraction/joint models and validation DoA loss for localization-only models. We report SI-SNR, SI-SNR improvement over the mixture (SI-SNRi), accuracy within $\pm5^\circ$ (Acc@5$^\circ$), and circular mean absolute error (MAE). Audio metrics are calculated independently for each ear and averaged. Our SI-SNR implementation clips values to $[-60,60]$\,dB. Every table uses all 5,000 test examples without trimming. Unless stated otherwise, results are means $\pm$ sample standard deviations across seeds 42, 43, and 44, using an $n-1$ denominator. Test metrics are not used for checkpoint selection.
+
+\section{Results}
+\label{sec:results}
+\subsection{Interaction between extraction and localization}
+We compare single-task, jointly trained, and feedback models. \emph{Extraction-only} disables the DoA branch. \emph{Localization-only} retains the backbone but optimizes only the DoA loss; its GCC-only variant zeros $z_F$ at the localization-head input, whereas F+GCC uses both features. \emph{Joint no-feedback} optimizes both tasks without forward direction feedback. The complete model uses the predicted posterior and self-verified adapter.
+
+\begin{table*}[t]
+ \centering
+ \caption{Task interaction on Hard2 and Hard3. Results are means $\pm$ sample standard deviations over three seeds on 5,000 test mixtures per dataset. Best extraction/localization values within each dataset are bold.}
+ \label{tab:interaction}
+ \small
+ \setlength{\tabcolsep}{7pt}
+ \begin{tabular}{llccc}
+ \toprule
+ Dataset & Method & SI-SNRi (dB) $\uparrow$ & Acc@5$^\circ$ (\%) $\uparrow$ & MAE ($^\circ$) $\downarrow$\\
+ \midrule
+ \multirow{5}{*}{Hard2}
+ & Extraction-only & \ms{20.013}{0.705} & \na & \na\\
+ & Localization-only GCC-only & \na & \ms{60.740}{0.092} & \ms{21.915}{0.305}\\
+ & Localization-only F+GCC & \na & \ms{97.207}{0.219} & \ms{1.714}{0.228}\\
+ & Joint no-feedback & \ms{20.668}{1.781} & \best{98.693}{0.237} & \best{0.822}{0.096}\\
+ & \model & \best{22.178}{0.123} & \ms{98.520}{0.144} & \ms{1.461}{0.185}\\
+ \midrule
+ \multirow{5}{*}{Hard3}
+ & Extraction-only & \ms{13.189}{0.732} & \na & \na\\
+ & Localization-only GCC-only & \na & \ms{57.300}{0.225} & \ms{35.521}{0.428}\\
+ & Localization-only F+GCC & \na & \ms{94.987}{0.332} & \ms{4.043}{0.216}\\
+ & Joint no-feedback & \ms{13.666}{0.284} & \best{98.060}{0.156} & \best{1.780}{0.123}\\
+ & \model & \best{13.763}{0.111} & \ms{97.847}{0.391} & \ms{2.091}{0.297}\\
+ \bottomrule
+ \end{tabular}
+\end{table*}
+
+In Table~\ref{tab:interaction}, including target-aware $F$ features in localization-only training raises Acc@5$^\circ$ by 36.47/37.69 percentage points on Hard2/Hard3. With the F+GCC localization structure retained, adding extraction supervision further reduces MAE from 1.714$^\circ$/4.043$^\circ$ to 0.822$^\circ$/1.780$^\circ$. This comparison supports the role of extraction supervision in learning representations useful for target localization.
+
+The complete model improves SI-SNRi over Extraction-only by 2.17/0.57\,dB, and over Joint no-feedback by 1.51/0.10\,dB. The latter comparison separates the feedback scheme's additional benefit from joint training alone. Its localization is better than localization-only F+GCC, but below Joint no-feedback: feedback primarily improves extraction here and does not maximize both metrics simultaneously. The small additional gain on Hard3 also limits the conclusion about benefits in three-speaker mixtures.
+
+\subsection{Visual cues and spatial feedback}
+Table~\ref{tab:ablation} examines visual conditioning and feedback on Hard2. Its first three rows use joint training without forward feedback. Uniform Adapter retains the adapter and mixture interaural cues but uses a uniform direction posterior. Wrong changes only the feedback condition at test time for the corresponding trained model.
+
+\begin{table*}[t]
+ \centering
+ \caption{Hard2 module ablations: three-seed SI-SNRi on the full test set. The first three rows share joint no-feedback training. SV denotes the self-verification scheme, including mismatch training. Wrong is a controlled test-time perturbation, not another training run.}
+ \label{tab:ablation}
+ \small
+ \setlength{\tabcolsep}{8pt}
+ \begin{tabular}{llccc}
+ \toprule
+ Configuration & Visual cues & Feedback posterior & SV & SI-SNRi (dB) $\uparrow$\\
+ \midrule
+ Face-only & Face & \na & \na & \ms{4.209}{0.299}\\
+ Lip-only & Lip & \na & \na & \ms{16.300}{0.141}\\
+ Joint no-feedback & Face + Lip & \na & \na & \ms{20.668}{1.781}\\
+ \midrule
+ Uniform Adapter & Face + Lip & Uniform & \na & \ms{21.658}{0.963}\\
+ Spatial Adapter & Face + Lip & Predicted & \na & \ms{21.985}{0.223}\\
+ Spatial Adapter & Face + Lip & Wrong & \na & \ms{7.189}{1.957}\\
+ Self-verified Adapter & Face + Lip & Predicted & \yes & \best{22.178}{0.123}\\
+ Self-verified Adapter & Face + Lip & Wrong & \yes & \ms{22.074}{0.056}\\
+ \bottomrule
+ \end{tabular}
+\end{table*}
+
+Combining face and lip cues outperforms either visual input alone, supporting their complementary identity-related and articulatory information. Uniform Adapter already improves extraction, so part of the gain comes from the additional module and mixture interaural cues. Sample-dependent predicted directions add another 0.33\,dB. The entire improvement over no feedback should therefore not be attributed to direction information alone.
+
+For the Wrong test, ground-truth directions are circularly reassigned across the batch. If a reassigned direction remains within $5^\circ$ of the target, it is replaced by the opposite direction. We then construct a normalized circular Gaussian posterior with $\sigma=5^\circ$ around this direction. This controlled perturbation does not represent the distribution of naturally occurring localization errors. Ordinary Adapter loses 14.80\,dB under this substitution, whereas the self-verified model loses only 0.10\,dB. The result supports robustness of the combined reliability-gating and mismatch-training scheme; it does not isolate the contribution of gating from that of corruption training.
+
+\subsection{Comparison with extraction baselines}
+We train and evaluate SEANet~\cite{tao2025seanet} and AV-SepFormer~\cite{lin2023avsepformer} using the public implementations distributed with SEANet, the same Hard2 splits, and synchronized target lip cues. To retain their monaural interfaces, a shared-weight model processes the left and right ears independently, followed by ear-averaged evaluation. These baselines use lips only; full \model\ additionally uses facial appearance and joint binaural processing. Table~\ref{tab:external} thus compares complete system configurations, not the isolated effect of spatial feedback. LuSeeL Lip-only provides a reference with the same visual-input scope, but still differs in architecture and joint localization supervision.
+
+\begin{table*}[t]
+ \centering
+ \caption{Hard2 extraction comparison on 5,000 test mixtures. $n$ is the number of evaluated seeds. Independent-ear processing uses the same model weights for both ears. All standard deviations use $n-1$.}
+ \label{tab:external}
+ \small
+ \setlength{\tabcolsep}{6pt}
+ \begin{tabular}{lllccc}
+ \toprule
+ Method & Visual cues & Binaural processing & $n$ & SI-SNRi (dB) $\uparrow$ & SI-SNR (dB) $\uparrow$\\
+ \midrule
+ SEANet & Lip & Independent ears & 3 & \ms{11.079}{0.140} & \ms{15.521}{0.140}\\
+ AV-SepFormer & Lip & Independent ears & 2 & \ms{10.772}{0.635} & \ms{15.214}{0.635}\\
+ LuSeeL Lip-only & Lip & Joint & 3 & \ms{16.300}{0.141} & \ms{20.742}{0.141}\\
+ \model & Face + Lip & Joint & 3 & \best{22.178}{0.123} & \best{26.620}{0.123}\\
+ \bottomrule
+ \end{tabular}
+\end{table*}
+
+\model\ reaches 22.178\,dB SI-SNRi, above the two evaluated external baselines. LuSeeL Lip-only reaches 16.300\,dB, indicating that facial input alone cannot explain the entire gap. These results apply to the stated binaural adaptations and training configurations, rather than establishing a universal ranking of audio-visual architectures. External models retain their respective optimization settings and validation SI-SNRi selection rule. AV-SepFormer currently includes only seeds 42 and 43; its three-seed aggregate remains pending.
+% TODO(results): Update n and BOTH metric aggregates after AV-SepFormer seed44 testing.
+
+\subsection{Localization baselines and target representations}
+We adapt the conditional MLP-GCC baseline in LuSeeL~\cite{pan2026luseel} into Visual-only, GCC-only, and Visual-GCC MLPs without HTDemucs. Visual-GCC concatenates temporally pooled target visual features and mixture GCC features to predict azimuth directly. Each single-input variant zeros the unused feature branch. These are diagnostic visual adaptations, distinct from the GCC-only ablation in Table~\ref{tab:interaction}, which retains the LuSeeL localization head.
+
+\begin{table}[t]
+ \centering
+ \caption{Hard2 target localization, evaluated on 5,000 test mixtures over three seeds. The first three rows are our MLP baselines.}
+ \label{tab:localization}
+ \footnotesize
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{lcc}
+ \toprule
+ Method & Acc@5$^\circ$ (\%) $\uparrow$ & MAE ($^\circ$) $\downarrow$\\
+ \midrule
+ Visual-only MLP & \ms{4.073}{0.208} & \ms{89.537}{0.531}\\
+ GCC-only MLP & \ms{56.967}{0.519} & \ms{23.677}{0.146}\\
+ Visual-GCC MLP & \ms{65.807}{0.876} & \ms{19.374}{0.583}\\
+ Localization-only F+GCC & \ms{97.207}{0.219} & \ms{1.714}{0.228}\\
+ \model & \best{98.520}{0.144} & \best{1.461}{0.185}\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+The Visual-only MAE is close to $90^\circ$, indicating that cropped target visuals alone are insufficient to predict azimuth in this synthetic setting. Adding GCC gives Visual-GCC 65.81\% Acc@5$^\circ$, compared with 97.21\% for localization-only F+GCC. This supports the value of target-aware acoustic representations for source selection, but the comparison also changes network structure and capacity. The specific benefit of extraction supervision is better assessed by Joint versus localization-only F+GCC in Table~\ref{tab:interaction}.
+
+\section{Conclusion}
+\model\ uses target-aware extraction features for binaural localization and feeds the predicted direction into reconstruction through a self-verified spatial adapter. Controlled experiments show that extraction supervision improves target localization, while self-verified feedback improves Hard2 extraction and mitigates degradation under wrong-direction conditions. The additional gain over joint no-feedback training is small on Hard3, leaving target selection under increased speaker competition an open challenge. Our evidence is limited to single-subject, anechoic synthetic binaural scenes; cross-HRTF and real-room evaluation remain future work.
+
+\bibliographystyle{IEEEbib}
+\bibliography{Bibliography}
+\end{document}

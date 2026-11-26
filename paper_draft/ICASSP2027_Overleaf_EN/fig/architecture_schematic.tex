@@ -1,0 +1,47 @@
+% Editable vector placeholder; automatically replaced if architecture.pdf exists.
+% This is a new schematic of the current code, not the template paper's figure.
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  % The roughly 200-mm drawing is scaled to 178 mm; 11 pt stays above 9 pt.
+  x=1mm,y=1mm,font=\sffamily\fontsize{10.95}{12}\selectfont,
+  box/.style={draw=black!50,rounded corners=1.2mm,align=center,
+              minimum height=11mm,text width=23mm,inner sep=2mm},
+  flow/.style={-{Latex[length=1.6mm]},line width=0.65pt,draw=black!70},
+  feedback/.style={flow,draw=teal!80!black},
+  lab/.style={font=\sffamily\fontsize{10.95}{12}\selectfont,fill=white,inner sep=1pt}
+]
+\node[box,fill=orange!10,text width=17mm] (mix) at (0,0) {Binaural\\mixture};
+\node[box,fill=orange!10] (audio) at (32,0) {Time / frequency\\encoders};
+\node[box,fill=blue!8] (transformer) at (70,0) {FiLM + cross-domain\\Transformer};
+\node[box,fill=teal!10] (adapter) at (112,0) {Spatial Adapter\\$\Delta_F,\;\gamma,\;\beta$};
+\node[box,fill=blue!8,text width=20mm] (decoder) at (149,0) {Dual-domain\\decoders};
+\node[box,fill=violet!10,text width=16mm] (out) at (179,0) {Target speech\\$\hat{s}_L,\hat{s}_R$};
+
+\node[box,fill=green!10,text width=17mm] (visual) at (0,24) {Target face\\and lip motion};
+\node[box,fill=green!10] (venc) at (40,24) {Visual encoders\\(frozen) + fusion};
+\draw[flow] (visual) -- (venc);
+\draw[flow] (venc.east) -| node[lab,pos=.55,above] {visual condition} (transformer.north);
+\draw[flow] (mix) -- (audio);
+\draw[flow] (audio) -- (transformer);
+\draw[flow] (transformer) -- node[lab,above] {$Z_F,Z_T$} (adapter);
+\draw[flow] (adapter) -- (decoder);
+\draw[flow] (decoder) -- (out);
+
+\node[box,fill=orange!10,text width=20mm] (gcc) at (30,-25) {Mixture\\GCC-PHAT};
+\node[box,fill=yellow!12] (doa) at (70,-25) {F+GCC\\DoA head};
+\node[box,fill=teal!10] (verify) at (112,-25) {Self-verification\\reliability $g$};
+\node[align=center,font=\sffamily\fontsize{10.95}{12}\selectfont] (doaout) at (70,-43) {Target direction $\hat{\theta}$};
+\draw[flow] (mix.south) |- (gcc.west);
+\draw[flow] (gcc) -- (doa);
+\draw[flow] (transformer.south) -- node[lab,left] {five-layer $F$} (doa.north);
+\draw[flow] (doa.south) -- (doaout);
+\draw[flow] (doa.east) -- node[lab,below] {$\sg(p,z)$} (verify.west);
+\draw[feedback] (verify.north) -- node[lab,right] {$\sg(g)$} (adapter.south);
+% Distinct posterior path; it remains differentiable.
+\draw[feedback] (doa.north east) -- (90,-15) -- (98,-15) -- (adapter.south west);
+\node[lab,text=teal!80!black] at (91,-13) {$p$};
+% Spatial cues come from the mixture, NOT the clean target or estimated speech.
+\draw[feedback] (mix.north) -- (0,11) -- (112,11) -- (adapter.north);
+\node[lab,text=teal!80!black] at (93,11) {mixture IPD/ILD};
+\end{tikzpicture}%
+}

@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <style>
+      .bg { fill:#fbfcff; }
+      .title { font: 700 34px Arial, Helvetica, sans-serif; fill:#13233d; }
+      .subtitle { font: 400 17px Arial, Helvetica, sans-serif; fill:#61708a; }
+      .group-title { font: 700 19px Arial, Helvetica, sans-serif; fill:#263a5d; letter-spacing:.3px; }
+      .label { font: 700 16px Arial, Helvetica, sans-serif; fill:#162746; }
+      .small { font: 400 14px Arial, Helvetica, sans-serif; fill:#40526f; }
+      .tiny { font: 400 12px Arial, Helvetica, sans-serif; fill:#53657e; }
+      .white { fill:white; }
+      .box { fill:#fff; stroke:#aebbd0; stroke-width:1.5; rx:14; }
+      .audio { fill:#fff4f0; stroke:#e18b75; stroke-width:1.8; rx:14; }
+      .visual { fill:#f1f8e9; stroke:#8bb96c; stroke-width:1.8; rx:14; }
+      .extract { fill:#eef4ff; stroke:#7299dd; stroke-width:1.8; rx:14; }
+      .doa { fill:#fff9e7; stroke:#d8ad45; stroke-width:1.8; rx:14; }
+      .feedback { fill:#eefbf9; stroke:#46a994; stroke-width:1.8; rx:14; }
+      .output { fill:#f6efff; stroke:#a081d5; stroke-width:1.8; rx:14; }
+      .loss { fill:#fff; stroke:#8593a9; stroke-width:1.6; stroke-dasharray:7 5; rx:11; }
+      .dashed { fill:none; stroke:#a7b4c8; stroke-width:1.4; stroke-dasharray:7 6; rx:18; }
+      .line { fill:none; stroke:#536b91; stroke-width:2.6; }
+      .line2 { fill:none; stroke:#3d9d89; stroke-width:2.8; }
+      .line3 { fill:none; stroke:#9a72ca; stroke-width:2.5; }
+      .dashline { fill:none; stroke:#76869e; stroke-width:1.8; stroke-dasharray:6 5; }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#536b91"/></marker>
+    <marker id="arrowGreen" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#3d9d89"/></marker>
+    <marker id="arrowPurple" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#9a72ca"/></marker>
+    <marker id="arrowGray" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#76869e"/></marker>
+  </defs>
+
+  <rect class="bg" width="1920" height="1080"/>
+  <text x="64" y="64" class="title">Visual LuSeeL: Self-Verified Spatial Feedback for Binaural Target Speech Extraction and Localization</text>
+  <text x="65" y="94" class="subtitle">Target face + synchronized lip motion identify who to extract; binaural spatial cues identify where the target is.</text>
+
+  <!-- Main stages -->
+  <rect x="48" y="128" width="334" height="640" class="dashed"/>
+  <text x="70" y="158" class="group-title">1. Target-conditioned inputs</text>
+  <rect x="70" y="184" width="285" height="116" class="audio"/>
+  <text x="92" y="215" class="label">Binaural mixture</text>
+  <text x="92" y="239" class="small">x = [x<tspan baseline-shift="sub">L</tspan>, x<tspan baseline-shift="sub">R</tspan>] ∈ ℝ²ˣᵀ</text>
+  <rect x="91" y="255" width="238" height="25" fill="#151d38" rx="7"/>
+  <path d="M98 267 C108 247 117 286 128 261 S149 252 159 267 S180 281 191 257 S211 253 222 269 S242 278 252 260 S277 251 289 267 S310 279 321 258" fill="none" stroke="#4fd5ff" stroke-width="3"/>
+  <path d="M98 272 C110 261 117 281 129 271 S151 262 160 273 S180 280 192 269 S211 263 222 274 S240 280 252 270 S273 262 287 273 S309 279 321 269" fill="none" stroke="#9a72ff" stroke-width="2.5"/>
+
+  <rect x="70" y="325" width="285" height="126" class="visual"/>
+  <text x="92" y="357" class="label">Target visual cues only</text>
+  <text x="92" y="382" class="small">Face frame r  +  lip sequence v</text>
+  <rect x="92" y="398" width="52" height="31" rx="5" fill="#f3c6aa"/>
+  <circle cx="118" cy="411" r="11" fill="#eaa77e"/>
+  <rect x="158" y="398" width="34" height="31" rx="4" fill="#cad2d7"/><rect x="197" y="398" width="34" height="31" rx="4" fill="#b8c3c9"/><rect x="236" y="398" width="34" height="31" rx="4" fill="#c7d1d1"/><rect x="275" y="398" width="34" height="31" rx="4" fill="#bbc4cb"/>
+  <path d="M165 414 h18 M204 414 h18 M243 414 h18 M282 414 h18" stroke="#42536b" stroke-width="3"/>
+  <text x="92" y="444" class="tiny">No interferer face / lip stream</text>
+
+  <rect x="70" y="493" width="285" height="112" class="visual"/>
+  <text x="92" y="525" class="label">Visual encoder</text>
+  <text x="92" y="550" class="small">Frozen face-ID + lipreading encoders</text>
+  <text x="92" y="575" class="small">fusion → V ∈ ℝ⁶⁴⁰ˣᵀᵥ</text>
+
+  <!-- backbone -->
+  <rect x="430" y="128" width="708" height="640" class="dashed"/>
+  <text x="452" y="158" class="group-title">2. Visual-conditioned hybrid extractor (HTDemucs)</text>
+  <rect x="458" y="184" width="260" height="140" class="audio"/>
+  <text x="480" y="215" class="label">Hybrid audio encoder</text>
+  <text x="480" y="241" class="small">Frequency path: complex stereo STFT</text>
+  <text x="480" y="265" class="small">Time path: stereo waveform encoder</text>
+  <text x="480" y="296" class="tiny">F / T feature maps</text>
+
+  <rect x="762" y="184" width="341" height="294" class="extract"/>
+  <text x="785" y="215" class="label">Cross-domain Transformer</text>
+  <text x="785" y="239" class="small">5 FiLM-conditioned F/T blocks</text>
+  <rect x="789" y="264" width="125" height="53" class="box"/><text x="807" y="288" class="small">FiLM(V)</text><text x="807" y="307" class="tiny">target identity / lip</text>
+  <rect x="952" y="264" width="125" height="53" class="box"/><text x="968" y="288" class="small">Self-attn</text><text x="968" y="307" class="tiny">within F &amp; T</text>
+  <rect x="789" y="346" width="125" height="53" class="box"/><text x="802" y="370" class="small">Cross-attn</text><text x="802" y="389" class="tiny">F ↔ T exchange</text>
+  <rect x="952" y="346" width="125" height="53" class="box"/><text x="969" y="370" class="small">F features</text><text x="969" y="389" class="tiny">target-aware</text>
+  <path d="M914 290 H950" class="line" marker-end="url(#arrow)"/><path d="M1014 318 V343 H914" class="line" marker-end="url(#arrow)"/><path d="M914 373 H950" class="line" marker-end="url(#arrow)"/>
+  <text x="787" y="444" class="tiny">F/T decoder-input sequences</text>
+
+  <rect x="762" y="520" width="341" height="157" class="feedback"/>
+  <text x="785" y="551" class="label">Self-verification Spatial Adapter</text>
+  <text x="785" y="576" class="small">mixture IPD/ILD ↔ DoA template</text>
+  <text x="785" y="600" class="small">spatial residual + posterior FiLM</text>
+  <text x="785" y="628" class="tiny">gated before HTDemucs decoder</text>
+  <rect x="966" y="568" width="103" height="64" class="box"/><text x="980" y="595" class="small">g · Δ</text><text x="980" y="615" class="tiny">safe feedback</text>
+
+  <rect x="458" y="520" width="260" height="157" class="extract"/>
+  <text x="480" y="551" class="label">HTDemucs decoder</text>
+  <text x="480" y="576" class="small">frequency decoder + time decoder</text>
+  <text x="480" y="601" class="small">complex masks / waveform residual</text>
+  <text x="480" y="630" class="tiny">stereo reconstruction</text>
+
+  <!-- doa -->
+  <rect x="1194" y="128" width="678" height="640" class="dashed"/>
+  <text x="1218" y="158" class="group-title">3. Target-conditioned localization and verified feedback</text>
+  <rect x="1223" y="184" width="218" height="140" class="doa"/>
+  <text x="1245" y="215" class="label">Target-aware F-DoA</text>
+  <text x="1245" y="241" class="small">multi-stage F features</text>
+  <text x="1245" y="265" class="small">1-D projection / encoder</text>
+  <text x="1245" y="296" class="tiny">“what belongs to target?”</text>
+  <rect x="1223" y="357" width="218" height="120" class="doa"/>
+  <text x="1245" y="388" class="label">GCC-PHAT encoder</text>
+  <text x="1245" y="414" class="small">from x<tspan baseline-shift="sub">L</tspan> and x<tspan baseline-shift="sub">R</tspan></text>
+  <text x="1245" y="444" class="tiny">“which direction?”</text>
+  <rect x="1491" y="247" width="180" height="126" class="doa"/>
+  <text x="1514" y="278" class="label">DoA MLP</text>
+  <text x="1514" y="303" class="small">F + GCC fusion</text>
+  <text x="1514" y="334" class="tiny">360-bin logits</text>
+  <rect x="1710" y="247" width="132" height="126" class="output"/>
+  <text x="1729" y="278" class="label">p(θ)</text>
+  <text x="1725" y="302" class="small">posterior</text>
+  <path d="M1725 346 v-14 h9 v-22 h10 v-37 h10 v-9 h10 v42 h10 v25 h10 v15" fill="none" stroke="#9a72ca" stroke-width="4"/>
+
+  <rect x="1491" y="448" width="351" height="164" class="feedback"/>
+  <text x="1514" y="479" class="label">DoA self-verification head</text>
+  <text x="1514" y="505" class="small">posterior + target-aware F/GCC evidence</text>
+  <text x="1514" y="531" class="small">predicts reliability gate g ∈ [0, 1]</text>
+  <rect x="1515" y="550" width="153" height="39" class="box"/><text x="1536" y="575" class="small">reliable: open</text>
+  <rect x="1680" y="550" width="140" height="39" class="box"/><text x="1700" y="575" class="small">uncertain: close</text>
+
+  <!-- outputs -->
+  <rect x="458" y="711" width="260" height="57" class="output"/>
+  <text x="481" y="746" class="label">Extracted stereo target ŝ = [ŝ<tspan baseline-shift="sub">L</tspan>, ŝ<tspan baseline-shift="sub">R</tspan>]</text>
+
+  <!-- loss / supervision -->
+  <rect x="48" y="816" width="1824" height="209" class="dashed"/>
+  <text x="70" y="849" class="group-title">Training supervision (solid arrows: inference-time forward path; dashed arrows: training-only supervision)</text>
+  <rect x="110" y="880" width="350" height="100" class="loss"/>
+  <text x="134" y="912" class="label">Extraction objective</text>
+  <text x="134" y="939" class="small">L<tspan baseline-shift="sub">sep</tspan> = −SI-SNR + λ<tspan baseline-shift="sub">freq</tspan>L<tspan baseline-shift="sub">MR-STFT</tspan></text>
+  <text x="134" y="964" class="tiny">supervised by clean binaural target s</text>
+  <rect x="580" y="880" width="350" height="100" class="loss"/>
+  <text x="604" y="912" class="label">Circular DoA objective</text>
+  <text x="604" y="939" class="small">λ<tspan baseline-shift="sub">doa</tspan> KL(p(θ) ‖ q<tspan baseline-shift="sub">circ</tspan>(θ*))</text>
+  <text x="604" y="964" class="tiny">soft 360° target centered at true azimuth θ*</text>
+  <rect x="1050" y="880" width="350" height="100" class="loss"/>
+  <text x="1074" y="912" class="label">Verification objective</text>
+  <text x="1074" y="939" class="small">λ<tspan baseline-shift="sub">ver</tspan> BCE(g, 1[|θ̂−θ*|≤5°])</text>
+  <text x="1074" y="964" class="tiny">calibrates whether DoA feedback is safe</text>
+  <rect x="1520" y="880" width="280" height="100" class="box"/>
+  <text x="1544" y="912" class="label">Final objective</text>
+  <text x="1544" y="942" class="small">L = L<tspan baseline-shift="sub">sep</tspan> + L<tspan baseline-shift="sub">doa</tspan> + L<tspan baseline-shift="sub">ver</tspan></text>
+  <text x="1544" y="966" class="tiny">end-to-end, gated feedback</text>
+
+  <!-- Connections -->
+  <path d="M212 300 V492" class="line" marker-end="url(#arrow)"/>
+  <path d="M355 242 H457" class="line" marker-end="url(#arrow)"/>
+  <path d="M355 549 H682 V340 H761" class="line" marker-end="url(#arrow)"/>
+  <path d="M718 254 H761" class="line" marker-end="url(#arrow)"/>
+  <path d="M930 399 V448 H1135 V254 H1222" class="line" marker-end="url(#arrow)"/>
+  <path d="M355 242 H392 V417 H1222" class="line" marker-end="url(#arrow)"/>
+  <path d="M1441 254 H1490" class="line" marker-end="url(#arrow)"/>
+  <path d="M1441 417 H1465 V335 H1490" class="line" marker-end="url(#arrow)"/>
+  <path d="M1671 310 H1709" class="line" marker-end="url(#arrow)"/>
+  <path d="M1776 374 V447 H1666" class="line2" marker-end="url(#arrowGreen)"/>
+  <path d="M1491 530 H1410 V598 H1104" class="line2" marker-end="url(#arrowGreen)"/>
+  <path d="M762 598 H719" class="line2" marker-end="url(#arrowGreen)"/>
+  <path d="M588 677 V710" class="line" marker-end="url(#arrow)"/>
+  <path d="M762 448 V518" class="line" marker-end="url(#arrow)"/>
+
+  <!-- training links -->
+  <path d="M588 768 V815 H285 V879" class="dashline" marker-end="url(#arrowGray)"/>
+  <path d="M1776 374 V816 H755 V879" class="dashline" marker-end="url(#arrowGray)"/>
+  <path d="M1667 612 V816 H1225 V879" class="dashline" marker-end="url(#arrowGray)"/>
+  <path d="M460 930 H1518" class="dashline" marker-end="url(#arrowGray)"/>
+  <text x="924" y="919" class="tiny">weighted sum</text>
+
+  <!-- legend -->
+  <rect x="1510" y="705" width="332" height="44" fill="#ffffff" stroke="#d7dfeb" rx="9"/>
+  <path d="M1532 727 H1580" class="line" marker-end="url(#arrow)"/><text x="1592" y="732" class="tiny">forward / inference path</text>
+  <path d="M1713 727 H1762" class="dashline" marker-end="url(#arrowGray)"/><text x="1772" y="732" class="tiny">training loss</text>
+</svg>

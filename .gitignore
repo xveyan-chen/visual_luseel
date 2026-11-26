@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local data, logs, generated audio/video, and large model files.
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.wav
+*.mp4
+*.flac
+*.log
+checkpoints/
+debug_samples/
+debug_samples_*/
+video_demo/remotion/node_modules/
+
+# Local experiment outputs.
+*/latest.pt
+*/train.log
+*/inference*.log

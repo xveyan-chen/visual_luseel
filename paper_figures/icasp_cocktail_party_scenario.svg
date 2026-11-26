@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7fbff"/><stop offset="1" stop-color="#e9f3ff"/>
+    </linearGradient>
+    <linearGradient id="target" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9b85b"/><stop offset="1" stop-color="#e97d3b"/>
+    </linearGradient>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#2675c9"/>
+    </marker>
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#df7c2f"/>
+    </marker>
+    <style>
+      .title {font: 700 31px Arial, Helvetica, sans-serif; fill:#17385c}
+      .h {font: 700 22px Arial, Helvetica, sans-serif; fill:#17385c}
+      .label {font: 600 18px Arial, Helvetica, sans-serif; fill:#294c72}
+      .small {font: 16px Arial, Helvetica, sans-serif; fill:#486786}
+      .tiny {font: 14px Arial, Helvetica, sans-serif; fill:#53708d}
+      .dash {stroke:#a7c8e6; stroke-width:2; stroke-dasharray:7 6}
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="white"/>
+  <text x="800" y="55" text-anchor="middle" class="title">Target-conditioned Binaural Speech Extraction and Localization in a Cocktail Party</text>
+
+  <!-- Left: spatial scene -->
+  <rect x="45" y="95" width="610" height="710" rx="22" fill="url(#panel)" stroke="#9ac4e9" stroke-width="2"/>
+  <text x="75" y="135" class="h">Binaural cocktail-party scene</text>
+  <text x="75" y="163" class="small">Multiple speakers overlap at different azimuths</text>
+  <circle cx="350" cy="483" r="205" fill="none" stroke="#c2d9ed" stroke-width="2"/>
+  <circle cx="350" cy="483" r="120" fill="none" stroke="#dceaf6" stroke-width="2" stroke-dasharray="5 6"/>
+  <line x1="350" y1="246" x2="350" y2="720" class="dash"/><line x1="113" y1="483" x2="587" y2="483" class="dash"/>
+  <text x="350" y="231" text-anchor="middle" class="tiny">0°</text><text x="604" y="488" class="tiny">90°</text>
+  <text x="350" y="748" text-anchor="middle" class="tiny">180°</text><text x="79" y="488" class="tiny">270°</text>
+
+  <!-- Listener -->
+  <circle cx="350" cy="483" r="53" fill="#d9edf9" stroke="#2675c9" stroke-width="3"/>
+  <path d="M314 484 Q350 430 386 484" fill="none" stroke="#2675c9" stroke-width="10" stroke-linecap="round"/>
+  <rect x="316" y="482" width="14" height="35" rx="7" fill="#2675c9"/><rect x="370" y="482" width="14" height="35" rx="7" fill="#2675c9"/>
+  <text x="350" y="565" text-anchor="middle" class="label">Listener</text>
+
+  <!-- target direction -->
+  <line x1="350" y1="483" x2="466" y2="283" stroke="#df7c2f" stroke-width="5" marker-end="url(#arrowOrange)"/>
+  <path d="M350 388 A105 105 0 0 1 403 392" fill="none" stroke="#df7c2f" stroke-width="3"/>
+  <text x="407" y="370" class="label" fill="#df7c2f">30°</text>
+  <!-- target speaker -->
+  <circle cx="482" cy="265" r="31" fill="url(#target)"/><path d="M438 362 Q482 292 526 362 L526 394 L438 394Z" fill="url(#target)"/>
+  <rect x="407" y="210" width="148" height="32" rx="16" fill="#fff0dc" stroke="#df7c2f"/>
+  <text x="481" y="232" text-anchor="middle" class="label" fill="#b65f1c">Target speaker</text>
+
+  <!-- interferers -->
+  <g fill="#8caac6" stroke="#597eaa" stroke-width="1.5">
+    <circle cx="536" cy="595" r="27"/><path d="M497 685 Q536 618 575 685 L575 710 L497 710Z"/>
+    <circle cx="205" cy="587" r="27"/><path d="M166 677 Q205 610 244 677 L244 702 L166 702Z"/>
+    <circle cx="202" cy="347" r="27"/><path d="M163 437 Q202 370 241 437 L241 462 L163 462Z"/>
+  </g>
+  <text x="519" y="739" class="tiny">interferer</text><text x="159" y="730" class="tiny">interferer</text><text x="135" y="329" class="tiny">interferer</text>
+  <line x1="350" y1="483" x2="522" y2="628" stroke="#8caac6" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="350" y1="483" x2="220" y2="615" stroke="#8caac6" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="350" y1="483" x2="218" y2="372" stroke="#8caac6" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- Middle: inputs -->
+  <rect x="695" y="95" width="400" height="710" rx="22" fill="#fbfdff" stroke="#9ac4e9" stroke-width="2"/>
+  <text x="725" y="135" class="h">Target-conditioned inputs</text>
+  <text x="725" y="164" class="small">Only the target visual stream is given</text>
+
+  <rect x="730" y="203" width="330" height="155" rx="15" fill="#fffaf4" stroke="#df9a54" stroke-width="2"/>
+  <text x="753" y="234" class="label" fill="#b65f1c">Target face reference</text>
+  <!-- stylized target face -->
+  <rect x="755" y="252" width="80" height="80" rx="12" fill="#f5c995"/>
+  <circle cx="795" cy="283" r="28" fill="#efb77e"/><path d="M770 274 Q795 245 820 274" fill="#5c3c30"/>
+  <circle cx="784" cy="282" r="3" fill="#24374d"/><circle cx="805" cy="282" r="3" fill="#24374d"/><path d="M784 301 Q795 309 806 301" fill="none" stroke="#a14a42" stroke-width="3"/>
+  <text x="858" y="276" class="small">Identity cue:</text><text x="858" y="302" class="small">who to extract?</text>
+
+  <rect x="730" y="383" width="330" height="155" rx="15" fill="#f6fbf8" stroke="#63a786" stroke-width="2"/>
+  <text x="753" y="414" class="label" fill="#287052">Synchronized lip sequence</text>
+  <g>
+    <rect x="755" y="432" width="55" height="70" rx="7" fill="#d9e4e6"/><rect x="816" y="432" width="55" height="70" rx="7" fill="#d9e4e6"/><rect x="877" y="432" width="55" height="70" rx="7" fill="#d9e4e6"/><rect x="938" y="432" width="55" height="70" rx="7" fill="#d9e4e6"/>
+    <ellipse cx="782" cy="473" rx="17" ry="8" fill="#b95e5a"/><ellipse cx="843" cy="473" rx="17" ry="13" fill="#b95e5a"/><ellipse cx="904" cy="473" rx="17" ry="5" fill="#b95e5a"/><ellipse cx="965" cy="473" rx="17" ry="11" fill="#b95e5a"/>
+  </g>
+  <text x="753" y="522" class="tiny">Temporal speech-content cue</text>
+
+  <rect x="730" y="563" width="330" height="190" rx="15" fill="#f5faff" stroke="#5d9ed3" stroke-width="2"/>
+  <text x="753" y="594" class="label" fill="#2675c9">Binaural mixture</text>
+  <text x="753" y="621" class="tiny">left ear</text>
+  <polyline points="817,616 832,600 848,631 864,590 880,624 896,608 912,635 928,596 944,618 960,599 976,628 992,605 1008,619 1024,592" fill="none" stroke="#2675c9" stroke-width="3"/>
+  <text x="753" y="674" class="tiny">right ear</text>
+  <polyline points="817,670 832,645 848,682 864,651 880,675 896,643 912,689 928,654 944,679 960,642 976,681 992,651 1008,677 1024,647" fill="none" stroke="#6954be" stroke-width="3"/>
+  <text x="753" y="724" class="tiny">Interaural phase / level cues (GCC-PHAT)</text>
+
+  <!-- arrows into model -->
+  <line x1="1095" y1="330" x2="1160" y2="330" stroke="#2675c9" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <line x1="1095" y1="650" x2="1160" y2="650" stroke="#2675c9" stroke-width="4" marker-end="url(#arrowBlue)"/>
+
+  <!-- Right: model and outputs -->
+  <rect x="1160" y="95" width="395" height="710" rx="22" fill="#fbfdff" stroke="#9ac4e9" stroke-width="2"/>
+  <text x="1190" y="135" class="h">Visual LuSeeL</text>
+  <text x="1190" y="164" class="small">Joint extraction and target-conditioned localization</text>
+  <rect x="1190" y="205" width="335" height="128" rx="16" fill="#eaf4ff" stroke="#2675c9" stroke-width="2"/>
+  <text x="1358" y="245" text-anchor="middle" class="label">Visual encoder + FiLM</text>
+  <text x="1358" y="276" text-anchor="middle" class="small">target identity and speech activity</text>
+  <text x="1358" y="303" text-anchor="middle" class="small">condition the hybrid HTDemucs</text>
+  <line x1="1358" y1="333" x2="1358" y2="366" stroke="#2675c9" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <rect x="1190" y="371" width="335" height="130" rx="16" fill="#eff8f5" stroke="#47a37a" stroke-width="2"/>
+  <text x="1358" y="412" text-anchor="middle" class="label" fill="#287052">HTDemucs extraction pathway</text>
+  <text x="1358" y="443" text-anchor="middle" class="small">hybrid time-domain + frequency-domain</text>
+  <text x="1358" y="470" text-anchor="middle" class="small">target speech reconstruction</text>
+  <line x1="1358" y1="501" x2="1358" y2="534" stroke="#2675c9" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <rect x="1190" y="539" width="335" height="101" rx="16" fill="#fbf5ff" stroke="#8d64bf" stroke-width="2"/>
+  <text x="1358" y="578" text-anchor="middle" class="label" fill="#6a4298">F features + GCC-PHAT</text>
+  <text x="1358" y="608" text-anchor="middle" class="small">target-conditioned DoA posterior</text>
+  <path d="M1190 590 C1155 590 1155 435 1190 435" fill="none" stroke="#df7c2f" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arrowOrange)"/>
+  <text x="1132" y="500" text-anchor="middle" class="tiny" fill="#b65f1c">verified spatial</text><text x="1132" y="518" text-anchor="middle" class="tiny" fill="#b65f1c">feedback</text>
+
+  <!-- output cards -->
+  <rect x="1190" y="671" width="155" height="104" rx="12" fill="#fffaf4" stroke="#df9a54" stroke-width="2"/>
+  <text x="1207" y="700" class="tiny">Extracted target</text>
+  <polyline points="1206,738 1215,722 1224,750 1233,710 1242,746 1251,728 1260,754 1269,716 1278,742 1287,723 1296,750 1305,718 1314,738" fill="none" stroke="#df7c2f" stroke-width="3"/>
+  <text x="1268" y="765" text-anchor="middle" class="tiny">speech waveform</text>
+  <rect x="1370" y="671" width="155" height="104" rx="12" fill="#f6fbf8" stroke="#47a37a" stroke-width="2"/>
+  <text x="1387" y="700" class="tiny">Target DoA posterior</text>
+  <line x1="1447" y1="748" x2="1470" y2="712" stroke="#47a37a" stroke-width="4"/><circle cx="1447" cy="748" r="4" fill="#17385c"/><circle cx="1470" cy="712" r="7" fill="#47a37a"/>
+  <path d="M1422 747 A26 26 0 0 1 1459 724" fill="none" stroke="#93cdb2" stroke-width="2"/>
+  <text x="1468" y="765" text-anchor="middle" class="tiny">30°</text>
+
+  <text x="800" y="858" text-anchor="middle" class="small">Given a target face and lip sequence, the system extracts what the target says and estimates where the target is located.</text>
+</svg>

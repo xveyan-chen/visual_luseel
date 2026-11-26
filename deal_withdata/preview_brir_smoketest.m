@@ -1,0 +1,42 @@
+room.dimension = [6 5 3];
+room.humidity = 0.42;
+room.temperature = 20;
+room.surface.frequency = [125 250 500 1000 2000 4000];
+% SofaMyRoom's standalone parser accepts literal numeric matrices only.
+room.surface.absorption = [0.18 0.18 0.18 0.18 0.18 0.18;
+                           0.18 0.18 0.18 0.18 0.18 0.18;
+                           0.18 0.18 0.18 0.18 0.18 0.18;
+                           0.18 0.18 0.18 0.18 0.18 0.18;
+                           0.18 0.18 0.18 0.18 0.18 0.18;
+                           0.18 0.18 0.18 0.18 0.18 0.18];
+room.surface.diffusion = [0.20 0.20 0.20 0.20 0.20 0.20;
+                          0.20 0.20 0.20 0.20 0.20 0.20;
+                          0.20 0.20 0.20 0.20 0.20 0.20;
+                          0.20 0.20 0.20 0.20 0.20 0.20;
+                          0.20 0.20 0.20 0.20 0.20 0.20;
+                          0.20 0.20 0.20 0.20 0.20 0.20];
+
+options.fs = 44100;
+options.responseduration = 1.0;
+options.bandsperoctave = 1;
+options.referencefrequency = 125;
+options.airabsorption = true;
+options.distanceattenuation = true;
+options.subsampleaccuracy = false;
+options.highpasscutoff = 0;
+options.verbose = false;
+options.simulatespecular = true;
+options.reflectionorder = [8 8 8];
+options.simulatediffuse = false;
+options.numberofrays = 2000;
+options.diffusetimestep = 0.010;
+options.rayenergyfloordB = -80;
+options.uncorrelatednoise = true;
+options.outputname = '/tmp/luseel_brir_smoketest';
+
+source(1).location = [4.5 3.5 1.6];
+source(1).orientation = [0 0 0];
+source(1).description = 'omnidirectional';
+receiver(1).location = [3 2.5 1.6];
+receiver(1).orientation = [0 0 0];
+receiver(1).description = 'SOFA /datasets/voxceleb2_exchange_datasets/spatial_assets/hrtf_hutubs_measured/train/pp1_HRIRs_measured.sofa';

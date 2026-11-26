@@ -1,0 +1,7 @@
+{
+  "samples_checked": 50000,
+  "max_relative_mixture_sum_error": 0.04580775999414129,
+  "mean_relative_mixture_sum_error": 0.00111743052287024,
+  "max_snr_metadata_error_db": 0.0220430912859646,
+  "mean_snr_metadata_error_db": 0.002492980363628719
+}

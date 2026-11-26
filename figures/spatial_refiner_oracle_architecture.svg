@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <style>
+      .title{font:700 28px Arial,sans-serif;fill:#172033}.label{font:600 18px Arial,sans-serif;fill:#172033}.small{font:15px Arial,sans-serif;fill:#344054}.tiny{font:13px Arial,sans-serif;fill:#475467}.box{stroke:#344054;stroke-width:2;rx:12;ry:12}.arrow{stroke:#344054;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.dash{stroke:#667085;stroke-width:2;stroke-dasharray:8 7;fill:none;marker-end:url(#arrow)}.loss{stroke:#d92d20;stroke-width:2.5;stroke-dasharray:7 5;fill:none;marker-end:url(#redarrow)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#344054"/></marker>
+    <marker id="redarrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#d92d20"/></marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="800" y="48" text-anchor="middle" class="title">Current Experiment: Posterior-Guided Binaural Spatial Refiner</text>
+  <text x="800" y="76" text-anchor="middle" class="small">The current GT / wrong / predicted DoA Oracle runs refine a frozen, pretrained Joint model.</text>
+
+  <!-- inputs -->
+  <rect x="35" y="170" width="175" height="85" class="box" fill="#eaf2ff"/><text x="122" y="203" text-anchor="middle" class="label">Binaural mixture</text><text x="122" y="228" text-anchor="middle" class="small">x = [xL, xR]</text>
+  <rect x="35" y="330" width="175" height="85" class="box" fill="#f4ebff"/><text x="122" y="363" text-anchor="middle" class="label">Target visual cue</text><text x="122" y="388" text-anchor="middle" class="small">mouth frames + face</text>
+  <rect x="35" y="655" width="175" height="85" class="box" fill="#fff4e5"/><text x="122" y="688" text-anchor="middle" class="label">Target binaural</text><text x="122" y="713" text-anchor="middle" class="small">s = [sL, sR] (training only)</text>
+
+  <!-- backbone -->
+  <rect x="285" y="145" width="285" height="290" class="box" fill="#eef4ff"/><text x="427" y="180" text-anchor="middle" class="label">Frozen Joint backbone</text>
+  <rect x="314" y="205" width="225" height="65" class="box" fill="#dbeafe"/><text x="427" y="233" text-anchor="middle" class="label">Visual encoder</text><text x="427" y="254" text-anchor="middle" class="tiny">lip motion + identity</text>
+  <rect x="314" y="300" width="225" height="92" class="box" fill="#dbeafe"/><text x="427" y="331" text-anchor="middle" class="label">Visual HTDemucs</text><text x="427" y="354" text-anchor="middle" class="tiny">waveform / frequency encoders</text><text x="427" y="375" text-anchor="middle" class="tiny">+ conditioned decoder</text>
+  <path d="M210 212 H285" class="arrow"/><path d="M210 372 H285" class="arrow"/>
+
+  <!-- Initial estimate -->
+  <rect x="650" y="180" width="180" height="82" class="box" fill="#eaf2ff"/><text x="740" y="212" text-anchor="middle" class="label">Initial estimate</text><text x="740" y="237" text-anchor="middle" class="small">ŝ₀ = [ŝL, ŝR]</text>
+  <path d="M570 346 C610 346 602 221 650 221" class="arrow"/>
+
+  <!-- doa -->
+  <rect x="625" y="340" width="230" height="94" class="box" fill="#fef0c7"/><text x="740" y="373" text-anchor="middle" class="label">DoA head</text><text x="740" y="396" text-anchor="middle" class="small">F features + GCC-PHAT</text><text x="740" y="417" text-anchor="middle" class="tiny">360-bin likelihood p̂(θ)</text>
+  <path d="M570 370 H625" class="arrow"/>
+
+  <!-- posterior selection -->
+  <rect x="925" y="330" width="235" height="112" class="box" fill="#fff7ed"/><text x="1042" y="360" text-anchor="middle" class="label">Posterior selection</text><text x="1042" y="385" text-anchor="middle" class="small">p(θ) for refinement</text><text x="1042" y="410" text-anchor="middle" class="tiny">GT: y(θ) · Wrong: shuffled y(θ)</text><text x="1042" y="429" text-anchor="middle" class="tiny">Predicted: softmax(p̂(θ))</text>
+  <path d="M855 387 H925" class="arrow"/>
+  <rect x="922" y="467" width="241" height="43" rx="9" fill="#fff1f0" stroke="#d92d20" stroke-width="1.5"/><text x="1042" y="494" text-anchor="middle" class="tiny">GT / wrong labels are training controls only</text>
+
+  <!-- spatial -->
+  <rect x="925" y="140" width="235" height="102" class="box" fill="#ecfdf3"/><text x="1042" y="172" text-anchor="middle" class="label">Angle template bank</text><text x="1042" y="196" text-anchor="middle" class="small">{cos IPD, sin IPD, ILD}θ</text><text x="1042" y="217" text-anchor="middle" class="tiny">posterior-weighted spatial template</text>
+  <path d="M1042 330 V242" class="arrow"/>
+
+  <!-- stft -->
+  <rect x="900" y="570" width="220" height="78" class="box" fill="#eaf2ff"/><text x="1010" y="600" text-anchor="middle" class="label">Mixture STFT cues</text><text x="1010" y="625" text-anchor="middle" class="small">cos IPD, sin IPD, ILD</text>
+  <path d="M210 212 C420 212 620 609 900 609" class="dash"/>
+
+  <!-- refiner -->
+  <rect x="1215" y="195" width="310" height="300" class="box" fill="#eff8ff"/><text x="1370" y="229" text-anchor="middle" class="label">Spatial Refiner (trainable)</text>
+  <rect x="1243" y="257" width="253" height="53" class="box" fill="#d1e9ff"/><text x="1370" y="289" text-anchor="middle" class="small">STFT(ŝ₀): complex estimate (4)</text>
+  <rect x="1243" y="327" width="253" height="53" class="box" fill="#d1e9ff"/><text x="1370" y="359" text-anchor="middle" class="small">mixture cues + template mismatch (6)</text>
+  <rect x="1243" y="397" width="253" height="65" class="box" fill="#d1e9ff"/><text x="1370" y="424" text-anchor="middle" class="small">Conv2D + posterior FiLM</text><text x="1370" y="446" text-anchor="middle" class="tiny">bounded complex residual Δ</text>
+  <path d="M830 221 H1243" class="arrow"/>
+  <path d="M1120 609 C1180 609 1170 354 1243 354" class="arrow"/>
+  <path d="M1160 191 H1190 V429 H1243" class="arrow"/>
+
+  <!-- output -->
+  <rect x="1310" y="585" width="180" height="80" class="box" fill="#ecfdf3"/><text x="1400" y="616" text-anchor="middle" class="label">Refined output</text><text x="1400" y="642" text-anchor="middle" class="small">ŝ = ISTFT(ŝ₀ + Δ)</text>
+  <path d="M1370 495 V585" class="arrow"/>
+
+  <!-- losses -->
+  <rect x="315" y="610" width="250" height="78" class="box" fill="#fff1f0" stroke="#d92d20"/><text x="440" y="641" text-anchor="middle" class="label">Extraction loss</text><text x="440" y="665" text-anchor="middle" class="small">Lsignal(ŝ, s)</text>
+  <rect x="625" y="610" width="230" height="78" class="box" fill="#fff1f0" stroke="#d92d20"/><text x="740" y="641" text-anchor="middle" class="label">Localization loss</text><text x="740" y="665" text-anchor="middle" class="small">Ldoa(p̂(θ), y(θ))</text>
+  <rect x="925" y="690" width="235" height="78" class="box" fill="#fff1f0" stroke="#d92d20"/><text x="1042" y="720" text-anchor="middle" class="label">Template loss</text><text x="1042" y="744" text-anchor="middle" class="small">Ltemplate(template, cues(s))</text>
+  <path d="M1310 625 H565" class="loss"/><path d="M740 434 V610" class="loss"/><path d="M1042 242 V690" class="loss"/><path d="M210 696 H315" class="loss"/>
+  <path d="M210 696 H625" class="loss"/><path d="M210 696 H925" class="loss"/>
+
+  <!-- legend -->
+  <rect x="40" y="805" width="1520" height="60" rx="12" fill="#f9fafb" stroke="#d0d5dd"/>
+  <line x1="72" y1="833" x2="132" y2="833" class="arrow"/><text x="145" y="839" class="small">forward signal path</text>
+  <line x1="380" y1="833" x2="440" y2="833" class="loss"/><text x="453" y="839" class="small">training supervision / gradient</text>
+  <line x1="775" y1="833" x2="835" y2="833" class="dash"/><text x="848" y="839" class="small">mixture cues reused by the refiner</text>
+  <text x="1190" y="839" class="tiny">Oracle runs: backbone and DoA head frozen; only the blue Spatial Refiner / templates are optimized.</text>
+</svg>

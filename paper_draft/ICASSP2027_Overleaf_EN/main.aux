@@ -1,0 +1,112 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{zmolikova2019speakerbeam}
+\citation{wang2019voicefilter}
+\citation{xu2020spex}
+\citation{ephrat2018looking,afouras2018conversation}
+\citation{gao2021visualvoice}
+\citation{wu2019tdse}
+\citation{pan2021muse}
+\citation{pan2022selective}
+\citation{pan2022usev}
+\citation{lin2023avsepformer}
+\citation{tao2025seanet}
+\citation{luo2019convtasnet}
+\citation{luo2020dprnn}
+\citation{subakan2021sepformer}
+\citation{wang2023tfgridnet}
+\citation{pegg2024rtfsnet}
+\citation{pan2026luseel}
+\citation{rouard2023htdemucs}
+\citation{he2016resnet}
+\citation{perez2018film}
+\@writefile{toc}{\contentsline {section}{\numberline {1} Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2} Method}{1}{section.2}\protected@file@percent }
+\newlabel{sec:method}{{2}{1}{Method}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1} Task and visually conditioned extraction}{1}{subsection.2.1}\protected@file@percent }
+\citation{knapp1976gcc}
+\citation{leroux2019sdr}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Visual LuSeeL. Target face and lip features condition the time--frequency extractor. Spectral features $F$ and mixture GCC-PHAT support target DoA prediction. The posterior $p$ and mixture IPD/ILD drive a spatial adapter at the decoder input; a learned gate $g$ controls this feedback. Only target visual cues and the binaural mixture are inference inputs. Supervision and encoder--decoder skip connections are omitted for clarity. The gate used by the adapter is detached; the posterior-to-adapter path remains differentiable.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:architecture}{{1}{2}{\model . Target face and lip features condition the time--frequency extractor. Spectral features $F$ and mixture GCC-PHAT support target DoA prediction. The posterior $p$ and mixture IPD/ILD drive a spatial adapter at the decoder input; a learned gate $g$ controls this feedback. Only target visual cues and the binaural mixture are inference inputs. Supervision and encoder--decoder skip connections are omitted for clarity. The gate used by the adapter is detached; the posterior-to-adapter path remains differentiable}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2} Target-aware localization}{2}{subsection.2.2}\protected@file@percent }
+\newlabel{eq:doa}{{1}{2}{Target-aware localization}{equation.2.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3} Self-verified spatial feedback}{2}{subsection.2.3}\protected@file@percent }
+\newlabel{eq:cues}{{2}{2}{Self-verified spatial feedback}{equation.2.2}{}}
+\newlabel{eq:gate}{{3}{2}{Self-verified spatial feedback}{equation.2.3}{}}
+\newlabel{eq:freqadapter}{{4}{2}{Self-verified spatial feedback}{equation.2.4}{}}
+\newlabel{eq:timeadapter}{{5}{2}{Self-verified spatial feedback}{equation.2.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4} Training objectives}{2}{subsection.2.4}\protected@file@percent }
+\newlabel{eq:loss}{{6}{2}{Training objectives}{equation.2.6}{}}
+\citation{chung2018voxceleb2}
+\citation{gao2021visualvoice}
+\citation{loshchilov2019adamw}
+\citation{tao2025seanet}
+\citation{lin2023avsepformer}
+\newlabel{eq:softlabels}{{7}{3}{Training objectives}{equation.2.7}{}}
+\newlabel{eq:kl}{{8}{3}{Training objectives}{equation.2.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3} Experimental Setup}{3}{section.3}\protected@file@percent }
+\newlabel{sec:setup}{{3}{3}{Experimental Setup}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1} Synthetic binaural data}{3}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2} Implementation and evaluation}{3}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4} Results}{3}{section.4}\protected@file@percent }
+\newlabel{sec:results}{{4}{3}{Results}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1} Interaction between extraction and localization}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2} Visual cues and spatial feedback}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3} Comparison with extraction baselines}{3}{subsection.4.3}\protected@file@percent }
+\citation{pan2026luseel}
+\bibstyle{IEEEbib}
+\bibdata{Bibliography}
+\bibcite{zmolikova2019speakerbeam}{1}
+\bibcite{wang2019voicefilter}{2}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Extraction--localization interaction on Hard2 and Hard3.}}{4}{table.1}\protected@file@percent }
+\newlabel{tab:interaction}{{1}{4}{Extraction--localization interaction on Hard2 and Hard3}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Visual cues and feedback on Hard2.}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:ablation}{{2}{4}{Visual cues and feedback on Hard2}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Extraction baseline comparison on Hard2.}}{4}{table.3}\protected@file@percent }
+\newlabel{tab:external}{{3}{4}{Extraction baseline comparison on Hard2}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4} Localization baselines and target representations}{4}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Target localization comparison on Hard2.}}{4}{table.4}\protected@file@percent }
+\newlabel{tab:localization}{{4}{4}{Target localization comparison on Hard2}{table.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5} Conclusion}{4}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6} References}{4}{section.6}\protected@file@percent }
+\bibcite{xu2020spex}{3}
+\bibcite{ephrat2018looking}{4}
+\bibcite{afouras2018conversation}{5}
+\bibcite{gao2021visualvoice}{6}
+\bibcite{wu2019tdse}{7}
+\bibcite{pan2021muse}{8}
+\bibcite{pan2022selective}{9}
+\bibcite{pan2022usev}{10}
+\bibcite{lin2023avsepformer}{11}
+\bibcite{tao2025seanet}{12}
+\bibcite{luo2019convtasnet}{13}
+\bibcite{luo2020dprnn}{14}
+\bibcite{subakan2021sepformer}{15}
+\bibcite{wang2023tfgridnet}{16}
+\bibcite{pegg2024rtfsnet}{17}
+\bibcite{pan2026luseel}{18}
+\bibcite{rouard2023htdemucs}{19}
+\bibcite{he2016resnet}{20}
+\bibcite{perez2018film}{21}
+\bibcite{knapp1976gcc}{22}
+\bibcite{leroux2019sdr}{23}
+\bibcite{chung2018voxceleb2}{24}
+\bibcite{loshchilov2019adamw}{25}
+\gdef \@abspage@last{5}

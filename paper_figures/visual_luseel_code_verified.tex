@@ -1,0 +1,167 @@
+\documentclass[tikz,border=5mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet,amsmath,amssymb}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,calc,positioning,backgrounds}
+\definecolor{ink}{HTML}{18324F}
+\definecolor{audio}{HTML}{E7F2FC}
+\definecolor{purple}{HTML}{F0E9FB}
+\definecolor{visual}{HTML}{E8F3E7}
+\definecolor{spacecol}{HTML}{E5F5F2}
+\definecolor{gold}{HTML}{FFF1D7}
+\definecolor{teal}{HTML}{148575}
+\definecolor{violet}{HTML}{7851AB}
+\begin{document}
+\begin{tikzpicture}[
+ x=1mm,y=-1mm,text=ink,font=\fontsize{8.5}{10}\selectfont,
+ b/.style={draw=ink!45,rounded corners=1.3mm,line width=.65pt,
+   align=center,inner sep=1.8mm,minimum height=10mm},
+ a/.style={-{Latex[length=1.5mm]},line width=.7pt,draw=ink!85},
+ feedback/.style={a,draw=teal,line width=.9pt},
+ note/.style={font=\fontsize{7.4}{8.5}\selectfont,align=center},
+ label/.style={note,fill=white,inner sep=.5mm},
+ port/.style={draw=teal,fill=white,rounded corners=.8mm,text=teal,inner sep=1mm},
+ title/.style={font=\bfseries\fontsize{11}{13}\selectfont,anchor=west}
+]
+\path[use as bounding box] (-2,-4) rectangle (348,219);
+\node[font=\bfseries\fontsize{19}{22}\selectfont,anchor=west] at (1,1) {Visual LuSeeL};
+\node[font=\fontsize{12}{14}\selectfont,anchor=west,text=ink!70] at (67,1)
+ {Visually guided binaural extraction and localization with self-verified feedback};
+\draw[ink!20] (1,8)--(346,8);
+\node[title] at (2,15) {A\quad Overall architecture};
+\node[note,anchor=east] at (345,15) {Solid arrows: forward data flow\quad Colored ports: matching connections\quad $\mathrm{sg}$: stop-gradient};
+
+% Main Transformer group: exact 3 self + 2 cross sequence on BOTH audio paths.
+\draw[fill=purple!45,draw=violet!55,dashed,rounded corners=2mm]
+ (99,34) rectangle (234,76);
+\node[note,text=violet,font=\bfseries\fontsize{8}{9}\selectfont] at (166.5,38)
+ {Cross-domain Transformer: 5 layers / 384 channels / 8 heads};
+
+\node[b,fill=visual,text width=25mm] (vis) at (16,25) {Target face frame\\+ lip sequence};
+\node[b,fill=visual,text width=32mm] (venc) at (54,25) {Frozen face / lip encoders\\+ trainable fusion};
+\node[port] (vport) at (85,25) {$V:640$};
+\draw[a] (vis)--(venc); \draw[a] (venc)--(vport);
+\node[note,anchor=west,text=teal] at (100,25)
+ {Time-align $V$ to each branch; broadcast over frequency. $V$ enters the six FiLM blocks only.};
+
+\node[b,fill=audio,text width=24mm,minimum height=23mm] (mix) at (16,54) {Binaural mixture\\$x=[x_L,x_R]$\\\phantom{stereo}};
+\draw[teal,line width=.65pt] plot[domain=5:27,samples=75] (\x,{59+1.1*sin(\x*110)*sin(\x*15)});
+\draw[violet,line width=.65pt] plot[domain=5:27,samples=75] (\x,{63+1.0*sin(\x*110+40)*sin(\x*15)});
+\node[b,fill=audio,text width=27mm] (encT) at (66,48) {Waveform T encoder\\stereo input};
+\node[b,fill=audio,text width=27mm] (encF) at (66,67) {Complex STFT\\+ F encoder};
+\draw[a] (mix.east)--(37,54)|-(encT.west);
+\draw[a] (37,54)|-(encF.west);
+\node[note,anchor=west] at (3,74) {Both ears enter both paths.};
+
+\foreach \x/\idx in {113/1,163/2,213/3}{
+ \node[b,fill=purple,text width=18mm,minimum height=9mm] (t\idx) at (\x,48) {FiLM + SA};
+ \node[b,fill=purple,text width=18mm,minimum height=9mm] (f\idx) at (\x,67) {FiLM + SA};
+ \node[text=teal,font=\bfseries\fontsize{7}{8}\selectfont,fill=purple!45,inner sep=.1mm] at (\x,42.3) {$V$};
+ \node[text=teal,font=\bfseries\fontsize{7}{8}\selectfont,fill=purple!45,inner sep=.1mm] at (\x,61.3) {$V$};
+}
+\foreach \x/\idx in {138/1,188/2}{
+ \node[b,fill=purple,text width=18mm,minimum height=9mm] (tc\idx) at (\x,48) {Cross-attn};
+ \node[b,fill=purple,text width=18mm,minimum height=9mm] (fc\idx) at (\x,67) {Cross-attn};
+ \draw[{Latex[length=1.1mm]}-{Latex[length=1.1mm]},violet,line width=.8pt] (tc\idx.south)--(fc\idx.north);
+}
+\draw[a] (encT)--(t1); \draw[a] (encF)--(f1);
+\foreach \row in {t,f}{
+ \draw[a] (\row1)--(\row c1); \draw[a] (\row c1)--(\row2);
+ \draw[a] (\row2)--(\row c2); \draw[a] (\row c2)--(\row3);
+}
+\node[b,fill=spacecol,text width=26mm,minimum height=30mm] (adapter) at (260,57.5)
+ {Spatial Adapter\\\smallskip $Z_T, Z_F \mapsto\widetilde Z_T,\widetilde Z_F$\\\smallskip detail in B};
+\draw[a] (t3.east)--node[label] {$Z_T$} (247,48);
+\draw[a] (f3.east)--node[label] {$Z_F$} (247,67);
+\node[b,fill=audio,text width=21mm] (decT) at (302,48) {T decoder};
+\node[b,fill=audio,text width=21mm] (decF) at (302,67) {F decoder\\+ iSTFT};
+\draw[a] (273,48)--(decT.west); \draw[a] (273,67)--(decF.west);
+\node[circle,draw=ink,fill=white,inner sep=1mm] (sum) at (326,57.5) {$+$};
+\draw[a] (decT.east)-|(sum.north); \draw[a] (decF.east)-|(sum.south);
+\draw[a] (sum.east)--(345,57.5);
+\node[note] at (332,43) {Target stereo speech\\$\hat s=[\hat s_L,\hat s_R]$};
+\node[note] at (302,77) {Encoder--decoder skips omitted.};
+
+% Tap all five F outputs, then aggregate once.
+\foreach \name in {f1,fc1,f2,fc2,f3}{\draw[ink!75,line width=.65pt] (\name.south)--(\name.south|-0,80);}
+\draw[ink!75,line width=.65pt] (113,80)--(213,80);
+\node[b,fill=purple,text width=57mm] (fdoa) at (163,89)
+ {Five 1D projections + F-DoA encoder\\$z_F:384$};
+\draw[a] (163,80)--(fdoa.north);
+\node[b,fill=audio,text width=27mm] (gcc) at (66,99) {Mixture GCC-PHAT\\$z_G:504$};
+\draw[a] (37,54)--(37,99)--(gcc.west);
+\node[b,fill=gold,text width=21mm] (cat) at (216,99) {Concatenate\\$z:888$};
+\draw[a] (gcc.east)--(cat.west);
+\draw[a] (fdoa.east)--(216,89)--(cat.north);
+\node[b,fill=gold,text width=32mm] (doa) at (264,99) {DoA MLP + Softmax\\$888\to1024\;(\times5)\to360$};
+\draw[a] (cat)--(doa);
+\node[port] (p) at (300,99) {$p:360$};
+\draw[a] (doa)--(p);
+\node[note] (theta) at (333,99) {Argmax\\target DoA $\hat\theta$};
+\draw[a] (p)--(theta);
+\node[port,note] at (216,110) {$z\to$ C};
+\draw[a] (cat.south)--(216,107.5);
+\node[port,note] at (300,110) {$p\to$ B, C};
+\draw[feedback] (p.south)--(300,107.5);
+\node[port,note] (bp) at (245,82) {$p$};
+\node[port,note] (bg) at (260,82) {$g$ from C};
+\node[port,note] (bc) at (278,30) {$C_x$ from mixture};
+\draw[feedback] (bp.north)--(250,72.5);
+\draw[feedback] (bg.north)--(260,72.5);
+\draw[feedback] (bc.south)|-(adapter.north);
+
+% Detail B: independent F residual and T FiLM updates, no cross-branch update arrow.
+\draw[fill=spacecol!40,draw=teal!45,rounded corners=2mm] (1,119) rectangle (220,207);
+\node[title] at (5,125) {B\quad Spatial Adapter: decoder-input modulation};
+\node[note,anchor=east,text=teal] at (216,125) {Output projections zero-initialized};
+\node[port] (pb) at (12,138) {$p$};
+\node[b,fill=gold,text width=32mm] (templates) at (46,138) {Angle templates\\(learned)\\$360\times3\times257$};
+\node[b,fill=gold,text width=34mm] (weighted) at (92,138) {Posterior-weighted $T(p)$\\$\sum_k p_kT_k$};
+\node[b,fill=white,text width=24mm] (align) at (135,138) {Resize / expand\\to decoder grid};
+\draw[feedback] (pb)--(templates); \draw[feedback] (templates)--(weighted); \draw[feedback] (weighted)--(align);
+\node[port] (xb) at (12,156) {$x_L,x_R$};
+\node[b,fill=audio,text width=29mm] (stft) at (46,156) {STFT\\512 / hop 160};
+\node[b,fill=audio,text width=66mm] (cues) at (111,156) {$C_x=[\cos\mathrm{IPD},\sin\mathrm{IPD},\tanh\mathrm{ILD}]$\\3 channels; align to decoder grid};
+\draw[a] (xb)--(stft); \draw[a] (stft)--(cues);
+\node[b,fill=white,text width=43mm] (evidence) at (190,147) {$E=[C_x;C_x-T(p)]$\\6 channels};
+\draw[feedback] (align.east)--(157,138)|-(evidence.west);
+\draw[a] (cues.east)--(157,156)|-(evidence.west);
+\node[b,fill=spacecol,text width=43mm] (conv) at (190,163) {Conv2D $6\to64\to384$\\3$\times$3 / GN / GELU / 1$\times$1};
+\draw[a] (evidence)--(conv);
+\node[port] (zf) at (12,179) {$Z_F$};
+\node[b,fill=spacecol,text width=128mm] (fupdate) at (118,179)
+ {Frequency update: $\widetilde Z_F=Z_F+0.25\,\mathrm{sg}(g)\Delta_F$};
+\draw[a] (zf)--(fupdate); \draw[a] (conv.south)--(190,179)--(fupdate.east);
+\node[label,text=teal] at (203,176) {$\Delta_F$};
+\node[port] (pt) at (12,197) {$p$};
+\node[b,fill=spacecol,text width=42mm] (film) at (50,197) {MLP $360\to384\to768$\\$\gamma,\beta$: 384 each};
+\node[b,fill=spacecol,text width=126mm] (tupdate) at (145,197)
+ {Time update: $\widetilde Z_T=Z_T\odot[1+\mathrm{sg}(g)\gamma]+\mathrm{sg}(g)\beta$};
+\draw[feedback] (pt)--(film); \draw[a] (film)--(tupdate);
+% The time feature Z_T is an independent input, not the frequency update output.
+\node[port,note] at (92,188) {$Z_T$}; \draw[a] (92,190)--(92,192);
+
+% Detail C: detached inputs, separately projected, concatenated, one sigmoid gate.
+\draw[fill=purple!25,draw=violet!40,rounded corners=2mm] (224,119) rectangle (346,207);
+\node[title] at (228,125) {C\quad Self-verification};
+\node[port] (pc) at (240,138) {$\mathrm{sg}(p):360$};
+\node[b,fill=purple,text width=38mm] (pproj) at (292,138) {Linear + GELU\\$360\to256$};
+\node[port] (zc) at (240,156) {$\mathrm{sg}(z):888$};
+\node[b,fill=purple,text width=38mm] (zproj) at (292,156) {LayerNorm + Linear + GELU\\$888\to256$};
+\draw[a] (pc)--(pproj); \draw[a] (zc)--(zproj);
+\node[b,fill=white,text width=20mm] (cc) at (332,147) {Concat\\512};
+\draw[a] (pproj.east)-|(cc.north); \draw[a] (zproj.east)-|(cc.south);
+\node[b,fill=purple,text width=65mm] (head) at (297,176)
+ {MLP $512\to256\to1$ + Sigmoid\\GELU / Dropout 0.1};
+\draw[a] (cc.east)--(343,147)--(343,176)--(head.east);
+\node[port] (gate) at (241,176) {$g\in[0,1]$};
+\draw[feedback] (head.west)--(gate.east);
+\node[note,text=ink!85,align=left,anchor=west] at (229,195)
+ {BCE trains the verifier only.\\Adapter uses $\mathrm{sg}(g)$; extraction cannot train the gate.\\The $p\to$ Adapter path remains differentiable.};
+
+\node[note,anchor=west,text=ink!70] at (3,213)
+ {Training only: 25\% posterior mismatch; clean target / DoA labels provide supervision. Inference: mixture + target visuals only.};
+\node[note,anchor=west,text=ink!70] at (3,218)
+ {Loss weights: negative SI-SNR 1\quad MRSTFT 1\quad circular DoA KL 0.1\quad spatial template 0.2\quad verification BCE 0.2};
+\end{tikzpicture}
+\end{document}
